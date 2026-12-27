@@ -1,0 +1,11 @@
+@font-face{font-family:Fraunces;src:url(fraunces-latin-400-normal.woff2);font-weight:400}@font-face{font-family:Fraunces;src:url(fraunces-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:Manrope;src:url(manrope-latin-400-normal.woff2);font-weight:400}@font-face{font-family:Manrope;src:url(manrope-latin-700-normal.woff2);font-weight:700}
+:root{color-scheme:light;--display:Fraunces,Georgia,serif;--body:Manrope,system-ui,sans-serif;
+--bg:#f6f2ea;--surface:#fffcf6;--surface2:#ece3d3;--ink:#33251b;--mute:#766657;--line:#dfd3bf;
+--accent:#59602f;--on-accent:#fbf8f0;--accent2:#a07757;--on-accent2:#fff;--done:#4a3426;--on-done:#f8f1e5;--warn:#9c3d24;
+--nav:#3f2d22;--on-nav:#f6efe3;--nav-on:#e4d5bb;--on-nav-on:#33251b;--shade:#2b1c12d9;
+--radius:18px;--hero-radius:0 0 140px 0;--medal:99px 99px 18px 18px;--bar:99px;--cell:50%;--photo:99px 99px 12px 12px;--nav-radius:99px}
+body{background-image:radial-gradient(#8a6a4a14 1px,transparent 1px);background-size:14px 14px}
+.hero h1{font-weight:400}.hero em{font-family:var(--display)}
+.focus .goal>.art,.goals>.slot:nth-child(3n+1) .goal>.art{border-radius:120px 120px 0 0}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}

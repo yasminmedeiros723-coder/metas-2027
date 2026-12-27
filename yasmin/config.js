@@ -1,0 +1,46 @@
+window.CONFIG = (function () {
+  const S = (id, cat, title, art, extra) => Object.assign({ id, cat, title, art }, extra);
+  const C1 = "Carreira", C2 = "Bem-estar", C3 = "Casa, dinheiro e experiências";
+  return {
+    id: "yasmin", name: "Yasmin",
+    art: makeArt(["#d9c7a8", "#c4ab87", "#6f7248", "#4a3426", "#f5efe4"], "soft"),
+    quotes: ["Um passo de cada vez também é caminho.", "Construa hoje um pedaço da vida que você desenhou.", "Constância vale mais que pressa.", "Cuidar de você também faz parte do projeto.", "Independência se constrói em camadas.", "O que é pequeno hoje sustenta o que vem depois.", "Comece pelo que cabe no seu dia."],
+    habits: [{ k: "ingles", label: "Estudar inglês" }, { k: "redes", label: "TikTok e Instagram até 1h cada" }, { k: "comida", label: "Cuidar da alimentação" }],
+    logs: {
+      vaga: { title: "Candidaturas de estágio", art: "work", button: "Registrar candidatura", fields: [{ k: "onde", label: "Escritório ou vaga", kind: "text", req: true }, { k: "status", label: "Situação", kind: "select", options: ["Enviada", "Entrevista", "Aprovada", "Sem retorno", "Recusada"] }, { k: "obs", label: "Anotações (opcional)", kind: "text" }] },
+      projeto: { title: "Portfólio e projetos autorais", art: "home", button: "Guardar avanço", fields: [{ k: "nome", label: "Projeto", kind: "text", req: true }, { k: "obs", label: "O que avançou", kind: "area" }, { k: "foto", label: "Imagem (opcional)", kind: "photo" }] },
+      ugc: { title: "UGC e afiliados", art: "tech", button: "Registrar ação", fields: [{ k: "acao", label: "O que fiz", kind: "text", req: true }] },
+      cabelo: { title: "Cabelo natural", art: "care", button: "Guardar foto", fields: [{ k: "foto", label: "Foto", kind: "photo", req: true }, { k: "obs", label: "Cuidados (opcional)", kind: "text" }] }
+    },
+    categories: [C1, C2, C3],
+    goals: [
+      S("estagio", C1, "Conseguir um estágio", "work", { prio: true, log: "vaga", steps: ["Escolher os melhores trabalhos da faculdade", "Montar o portfólio e revisar o currículo", "Enviar candidaturas e acompanhar respostas"] }),
+      S("port", C1, "Ampliar o portfólio", "home", { log: "projeto", note: "Começando por quarto e sala.", steps: ["Fazer um projeto autoral pequeno"] }),
+      S("renda", C1, "Renda própria com UGC e afiliados", "tech", { log: "ugc", steps: ["Escolher um nicho para UGC", "Gravar vídeos de amostra", "Montar um mini portfólio", "Abordar marcas toda semana"] }),
+      S("orat", C1, "Fazer um curso de oratória", "read"),
+      S("ing", C1, "Avançar no inglês", "travel"),
+      S("terapia", C2, "Começar a terapia", "care"),
+      S("alim", C2, "Ter uma alimentação saudável", "care"),
+      S("cab", C2, "Aceitar o cabelo natural e deixar crescer", "care", { log: "cabelo" }),
+      S("redes", C2, "Reduzir o tempo nas redes", "tech"),
+      S("morar", C3, "Morar juntos", "home", { prio: true, steps: ["Calcular aluguel, contas, mercado e custos de entrada", "Juntar o valor de entrada sem usar a reserva", "Acompanhar os planos de mudança"] }),
+      S("reserva", C3, "Reserva de emergência", "money", { months: { key: "mes", title: "Meses em que separei o valor" }, note: "Os valores continuam na planilha." }),
+      S("rio", C3, "Viajar para o Rio de Janeiro", "travel", { note: "Prioridade entre as viagens.", steps: ["Definir o orçamento das viagens"] }),
+      S("interc", C3, "Intercâmbio", "travel", { note: "Definir destino e quanto guardar." }),
+      S("pc", C3, "Trocar de PC", "tech"),
+      S("cel", C3, "Trocar de celular", "tech")
+    ],
+    rewards: api => [["vaga", "Candidaturas enviadas", [1, 5, 10, 20], "candidaturas", "Primeira candidatura"], ["projeto", "Avanços no portfólio", [1, 5, 10, 20], "registros", "Primeiro avanço no portfólio"], ["ugc", "Ações de renda própria", [1, 10, 25, 50], "ações", "Primeira ação de renda própria"]].map(([t, title, steps, unit, firstLabel]) => {
+      const l = api.entries(t).reverse();
+      return { title, unit, value: l.length, max: steps[3], left: "para chegar", list: steps.map(n => ({ key: "marco_" + t + n, label: n === 1 ? firstLabel : n + (t === "projeto" ? " avanços no portfólio" : t === "ugc" ? " ações de renda própria" : " " + unit), need: n, on: l.length >= n, date: l[n - 1] && l[n - 1].date })) };
+    }),
+    winsSub: "Marcos que se liberam conforme você registra.",
+    noReward: "Seus marcos são medalhas. Eles aparecem na linha do tempo, em Evolução.",
+    homeStat: (api, el, f) => el("div", { class: "stats" },
+      [[api.entries("vaga").length, "candidaturas"], [api.entries("projeto").length, "avanços no portfólio"], [Math.max(0, ...["ingles", "redes", "comida"].map(k => f.streak(f.habitDays(k)).cur)), "dias na maior sequência"]].map(([v, t]) => el("div", null, el("b", null, v), el("span", null, t)))),
+    evolution: u => [u.miniWeek(),
+      u.periods([["Dias de inglês", [...u.habitDays("ingles")]], ["Redes no limite", [...u.habitDays("redes")]], ["Alimentação", [...u.habitDays("comida")]], ["Candidaturas", u.entries("vaga").map(e => e.date)], ["Portfólio", u.entries("projeto").map(e => e.date)], ["UGC e afiliados", u.entries("ugc").map(e => e.date)]]),
+      u.weekly("vaga", "Candidaturas por semana"),
+      u.head("Antes e depois"), u.compare("cabelo", "Cabelo"), u.compare("projeto", "Projetos")]
+  };
+})();
