@@ -5,6 +5,7 @@
   let data = {}, mode = "carregando", col = null, dl = null, idb = null;
   let tab = "inicio", sheet = null, selDay = null, calMonth = null, cmp = {}, installEvt = null;
   const standalone = !window.claude;
+  const START = "2027-01-01", waiting = () => today() < START;
 
   /* ---------- utilidades ---------- */
   function el(t, p, ...k) {
@@ -107,17 +108,19 @@
   const ready = () => mode !== "carregando";
 
   /* ---------- consultas ---------- */
-  const entries = t => Object.entries(data).filter(([, d]) => d.t === t).map(([id, d]) => ({ ...d, id }))
+  const allEntries = t => Object.entries(data).filter(([, d]) => d.t === t).map(([id, d]) => ({ ...d, id }))
     .sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
-  const checked = k => !!(data["c_" + k] && data["c_" + k].v);
+  const entries = t => allEntries(t).filter(e => e.date >= START);
+  /* etapas (s_) podem ser planejadas antes; o restante só vale se marcado a partir do início */
+  const checked = k => { const d = data["c_" + k]; return !!(d && d.v && (k.startsWith("s_") || d.date >= START)); };
   const habitDays = k => {
     const out = new Set();
     for (const [id, d] of Object.entries(data))
-      if (d.t === "hab") for (const [dd, a] of Object.entries(d.days || {})) if (a.includes(k)) out.add(id.slice(2) + "-" + dd);
+      if (d.t === "hab") for (const [dd, a] of Object.entries(d.days || {})) { const date = id.slice(2) + "-" + dd; if (date >= START && a.includes(k)) out.add(date); }
     return out;
   };
   function toggleHabit(k, date) {
-    if (!ready() || date > today()) return;
+    if (!ready() || date > today() || date < START) return;
     const id = "h_" + date.slice(0, 7), dd = date.slice(8), days = (data[id] && data[id].days) || {};
     const s = new Set(days[dd] || []);
     s.has(k) ? s.delete(k) : s.add(k);
@@ -151,7 +154,7 @@
       ...(m.passos || []).map((p, i) => ({ label: p.n, own: i, on: p.ok }))];
     const months = g.months ? MESES.filter((x, i) => checked(g.months.key + (i + 1))).length : 0;
     let p = 0, text;
-    if (g.auto) { const [v, max, unit] = g.auto(api); p = v / max; text = num(v) + " de " + num(max) + " " + unit; }
+    if (g.auto) { const [v, max, unit, msg] = g.auto(api); p = max > 0 ? v / max : 0; text = msg || num(v) + " de " + num(max) + " " + unit; }
     else if (g.months) { p = months / 12; text = months + " de 12 meses"; }
     else if (steps.length) { const n = steps.filter(s => s.on).length; p = n / steps.length; text = n + " de " + steps.length + " etapas"; }
     else text = "Sem etapas ainda";
@@ -201,9 +204,9 @@
 
   function habitRow(hb) {
     const set = habitDays(hb.k), on = set.has(today()), s = streak(set);
-    return el("button", { type: "button", class: "habit" + (on ? " on" : ""), "aria-pressed": String(on), id: "hb_" + hb.k, onclick: () => toggleHabit(hb.k, today()) },
+    return el("button", { type: "button", class: "habit" + (on ? " on" : ""), "aria-pressed": String(on), id: "hb_" + hb.k, disabled: waiting(), onclick: () => toggleHabit(hb.k, today()) },
       h("habit-mark", on ? icon("check") : null),
-      h("habit-txt", el("strong", null, hb.label), el("small", null, s.cur ? s.cur + (s.cur === 1 ? " dia seguido" : " dias seguidos") : "Toque para registrar")),
+      h("habit-txt", el("strong", null, hb.label), el("small", null, s.cur ? s.cur + (s.cur === 1 ? " dia seguido" : " dias seguidos") : waiting() ? "Começa em 01/01" : "Toque para registrar")),
       h("habit-flame", icon("flame"), el("b", null, s.cur)));
   }
 
@@ -213,6 +216,7 @@
   }
 
   /* ---------- telas ---------- */
+  const countdown = () => { const n = Math.round((day(START) - day(today())) / 864e5); return n === 1 ? "Começa amanhã" : "Faltam " + n + " dias para começar"; };
   function viewHome() {
     const hr = new Date().getHours(), hi = hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite";
     const date = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
@@ -223,6 +227,7 @@
       el("header", { class: "hero" }, editable("cover", "capa", "capa inicial", art("capa", "hero")),
         btn("iconbtn gear", () => openSheet({ kind: "settings" }), icon("gear"), el("span", { class: "sr" }, "Backup e instalação")),
         h("hero-txt", el("p", null, date.charAt(0).toUpperCase() + date.slice(1)), el("h1", null, hi + ", " + C.name), el("em", null, quote))),
+      waiting() ? h("panel countdown", el("h3", null, countdown()), el("p", { class: "hint" }, "Tudo passa a contar em 01/01/2027. Até lá, vocês podem escolher capas, etapas e prazos.")) : null,
       h("year", ring(yearProgress(), 132, "de 2027"), C.homeStat(api, el, { habitDays, streak, goalInfo })),
       head("Metas em foco", "Toque na estrela de uma meta para trazê-la aqui."),
       prio.length ? h("focus", prio.map(g => goalCard(g, true))) : empty("Nenhuma meta em foco.", "Escolher metas", () => go("metas")),
@@ -249,8 +254,8 @@
   const miniWeek = () => bars(weekCounts(6), C.habits.length * 7, "Hábitos cumpridos por semana");
 
   function viewHabits() {
-    selDay = selDay || today(); calMonth = calMonth || today().slice(0, 7);
-    const week = []; for (let i = 6; i >= 0; i--) week.push(add(today(), -i));
+    selDay = selDay || (waiting() ? START : today()); calMonth = calMonth || selDay.slice(0, 7);
+    const week = []; for (let i = 6; i >= 0; i--) week.push(waiting() ? add(START, 6 - i) : add(today(), -i));
     const sets = C.habits.map(x => habitDays(x.k));
     const [y, m] = calMonth.split("-").map(Number), first = new Date(y, m - 1, 1, 12), len = new Date(y, m, 0).getDate();
     const move = n => { const d = new Date(y, m - 1 + n, 1, 12); calMonth = iso(d).slice(0, 7); render(); };
@@ -258,7 +263,7 @@
     for (let i = 0; i < first.getDay(); i++) cells.push(el("span"));
     for (let d = 1; d <= len; d++) {
       const s = calMonth + "-" + pad(d), v = sets.filter(x => x.has(s)).length / sets.length;
-      cells.push(el("button", { type: "button", id: "cal" + d, class: "cell" + (s === selDay ? " sel" : "") + (v > .6 ? " full" : ""), style: "--v:" + pct(v) + "%", disabled: s > today(), "aria-label": br(s), onclick: () => { selDay = s; render(); } }, d));
+      cells.push(el("button", { type: "button", id: "cal" + d, class: "cell" + (s === selDay ? " sel" : "") + (v > .6 ? " full" : ""), style: "--v:" + pct(v) + "%", disabled: s > today() || s < START, "aria-label": br(s), onclick: () => { selDay = s; render(); } }, d));
     }
     const mn = first.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }), monthName = mn[0].toUpperCase() + mn.slice(1);
     return [
@@ -267,7 +272,7 @@
         el("small", null, day(d).toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")), el("b", null, +d.slice(8)),
         h("dots", sets.map(s => el("i", { class: s.has(d) ? "on" : "" })))))),
       h("panel", el("h3", null, selDay === today() ? "Hoje" : br(selDay)), h("chips", C.habits.map((x, i) =>
-        el("button", { type: "button", class: "chip" + (sets[i].has(selDay) ? " on" : ""), "aria-pressed": String(sets[i].has(selDay)), onclick: () => toggleHabit(x.k, selDay) }, sets[i].has(selDay) ? icon("check") : icon("plus"), x.label)))),
+        el("button", { type: "button", disabled: selDay > today() || selDay < START, class: "chip" + (sets[i].has(selDay) ? " on" : ""), "aria-pressed": String(sets[i].has(selDay)), onclick: () => toggleHabit(x.k, selDay) }, sets[i].has(selDay) ? icon("check") : icon("plus"), x.label)))),
       h("panel cal", h("cal-head", btn("iconbtn", () => move(-1), icon("left"), el("span", { class: "sr" }, "Mês anterior")), el("h3", null, monthName), btn("iconbtn", () => move(1), icon("right"), el("span", { class: "sr" }, "Próximo mês"))), h("grid", cells)),
       head("Consistência", "Últimos 30 dias, contando desde o primeiro registro."),
       h("streaks", C.habits.map((x, i) => { const s = streak(sets[i]), c = consistency(sets[i]); return h("panel streak", ring(c || 0, 92, "feito"), h("", el("strong", null, x.label), el("p", null, "Sequência atual: " + s.cur), el("p", null, "Recorde: " + s.best), el("p", null, "Total de dias: " + sets[i].size))); })),
@@ -312,7 +317,7 @@
   function weightChart() {
     const l = weighs();
     if (l.length < 2) return empty("O gráfico aparece com duas pesagens. A primeira é o ponto de partida.", "Registrar peso", () => openSheet({ kind: "log", type: "peso" }));
-    const vs = l.map(e => e.peso), goal = vs[0] - 32, min = Math.min(...vs) - 1, max = Math.max(...vs) + 1;
+    const vs = l.map(e => e.peso), goal = C.weightTarget || vs[0] - 32, min = Math.min(...vs) - 1, max = Math.max(...vs) + 1;
     const X = i => 10 + i / (vs.length - 1) * 300, Y = v => 10 + (max - v) / (max - min) * 130;
     const line = vs.map((v, i) => X(i) + "," + Y(v)).join(" ");
     return el("figure", { class: "panel weight" }, el("figcaption", null, "Peso"),
@@ -411,13 +416,13 @@
     return forms[type] = node;
   }
   function logList(type) {
-    const list = entries(type), all = sheet.all;
+    const list = allEntries(type), all = sheet.all;
     if (!list.length) return empty("Nenhum registro ainda.");
     return [el("ul", { class: "log" }, list.slice(0, all ? list.length : 10).map(e => {
       let armed = false;
       const b = btn("link", () => { if (armed) save(e.id, null); else { armed = true; b.textContent = "Confirmar"; setTimeout(() => { armed = false; b.textContent = "Apagar"; }, 3000); } }, "Apagar");
       const text = C.logs[type].fields.filter(f => f.kind !== "photo" && e[f.k] !== "" && e[f.k] != null).map(f => f.kind === "number" ? num(e[f.k]) + " kg" : e[f.k]);
-      return el("li", null, safeImg(e.foto) ? el("img", { src: e.foto, alt: "Foto de " + br(e.date) }) : null, h("", el("b", null, br(e.date)), text.map(t => el("p", null, String(t)))), b);
+      return el("li", null, safeImg(e.foto) ? el("img", { src: e.foto, alt: "Foto de " + br(e.date) }) : null, h("", el("b", null, br(e.date)), e.date < START ? el("p", { class: "hint" }, "Antes de 01/01: não conta") : null, text.map(t => el("p", null, String(t)))), b);
     })), !all && list.length > 10 ? btn("pill wide", () => { sheet.all = true; renderSheet(); }, "Ver todos (" + list.length + ")") : null];
   }
 
@@ -435,10 +440,10 @@
     return [editable("sheet-art", g.id, g.title, art(g.id, g.art)), el("span", { class: "status" + (i.late ? " late" : "") }, i.status), el("h2", null, g.title), g.note ? el("p", { class: "hint" }, g.note) : null,
       bar(i.p), el("p", { class: "hint" }, i.text),
       h("actions", btn("pill" + (i.prio ? " on" : ""), () => setMeta(g.id, { prio: !i.prio }), icon("star"), i.prio ? "Em foco" : "Pôr em foco"),
-        btn("pill" + (done ? " on" : ""), () => { save("c_" + g.id, { t: "check", v: !done, date: today() }).then(() => celebrate(false)); }, icon("check"), done ? "Concluída" : "Concluir meta")),
+        el("button", { type: "button", disabled: waiting(), class: "pill" + (done ? " on" : ""), onclick: () => { save("c_" + g.id, { t: "check", v: !done, date: today() }).then(() => celebrate(false)); } }, icon("check"), done ? "Concluída" : "Concluir meta")),
       g.log ? btn("cta", () => openSheet({ kind: "log", type: g.log }), "Registrar") : null,
       g.months ? [el("h3", null, g.months.title), h("months", MESES.map((m, n) => { const k = g.months.key + (n + 1), on = checked(k);
-        return el("button", { type: "button", class: "month" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => save("c_" + k, { t: "check", v: !on, date: today() }) }, m); }))] : null,
+        return el("button", { type: "button", class: "month" + (on ? " on" : ""), disabled: waiting(), "aria-pressed": String(on), onclick: () => save("c_" + k, { t: "check", v: !on, date: today() }) }, m); }))] : null,
       el("h3", null, "Etapas"),
       i.steps.length ? el("ol", { class: "steps" }, i.steps.map(s => el("li", { class: s.on ? "on" : "" },
         btn("step", () => { if (s.key) save("c_" + s.key, { t: "check", v: !s.on, date: today() }); else { const p = meta(g.id).passos.slice(); p[s.own] = { ...p[s.own], ok: !s.on }; setMeta(g.id, { passos: p }); } }, h("habit-mark", s.on ? icon("check") : null), el("span", null, s.label)),
