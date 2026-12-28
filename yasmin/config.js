@@ -2,11 +2,12 @@ window.CONFIG = (function () {
   const S = (id, cat, title, art, extra) => Object.assign({ id, cat, title, art }, extra);
   const C1 = "Carreira", C2 = "Bem-estar", C3 = "Casa, dinheiro e experiências";
   return {
-    id: "yasmin", name: "Yasmin",
+    id: "yasmin", name: "Yasmin", weightTarget: 65,
     art: makeArt(["#d9c7a8", "#c4ab87", "#6f7248", "#4a3426", "#f5efe4"], "soft"),
     quotes: ["Um passo de cada vez também é caminho.", "Construa hoje um pedaço da vida que você desenhou.", "Constância vale mais que pressa.", "Cuidar de você também faz parte do projeto.", "Independência se constrói em camadas.", "O que é pequeno hoje sustenta o que vem depois.", "Comece pelo que cabe no seu dia."],
-    habits: [{ k: "ingles", label: "Estudar inglês" }, { k: "redes", label: "TikTok e Instagram até 1h cada" }, { k: "comida", label: "Cuidar da alimentação" }],
+    habits: [{ k: "ingles", label: "Estudar inglês" }, { k: "redes", label: "TikTok e Instagram até 1h cada" }, { k: "doce", label: "Dia sem doce" }, { k: "refri", label: "Dia sem refrigerante" }, { k: "natural", label: "Usei o cabelo natural" }],
     logs: {
+      peso: { title: "Peso e fotos de evolução", art: "care", button: "Registrar peso", fields: [{ k: "peso", label: "Peso (kg)", kind: "number", req: true }, { k: "foto", label: "Foto de evolução (opcional)", kind: "photo" }] },
       vaga: { title: "Candidaturas de estágio", art: "work", button: "Registrar candidatura", fields: [{ k: "onde", label: "Escritório ou vaga", kind: "text", req: true }, { k: "status", label: "Situação", kind: "select", options: ["Enviada", "Entrevista", "Aprovada", "Sem retorno", "Recusada"] }, { k: "obs", label: "Anotações (opcional)", kind: "text" }] },
       projeto: { title: "Portfólio e projetos autorais", art: "home", button: "Guardar avanço", fields: [{ k: "nome", label: "Projeto", kind: "text", req: true }, { k: "obs", label: "O que avançou", kind: "area" }, { k: "foto", label: "Imagem (opcional)", kind: "photo" }] },
       ugc: { title: "UGC e afiliados", art: "tech", button: "Registrar ação", fields: [{ k: "acao", label: "O que fiz", kind: "text", req: true }] },
@@ -19,6 +20,7 @@ window.CONFIG = (function () {
       S("renda", C1, "Renda própria com UGC e afiliados", "tech", { log: "ugc", steps: ["Escolher um nicho para UGC", "Gravar vídeos de amostra", "Montar um mini portfólio", "Abordar marcas toda semana"] }),
       S("orat", C1, "Fazer um curso de oratória", "read"),
       S("ing", C1, "Avançar no inglês", "travel"),
+      S("peso", C2, "Chegar aos 65 kg", "care", { log: "peso", auto: a => { const l = a.entries("peso").reverse(); if (!l.length) return [0, 0, "kg", "Registre o primeiro peso"]; const max = Math.max(0, l[0].peso - 65); return max ? [Math.min(a.lost(), max), Math.round(max * 10) / 10, "kg"] : [1, 1, "kg", "Meta alcançada"]; } }),
       S("terapia", C2, "Começar a terapia", "care"),
       S("alim", C2, "Ter uma alimentação saudável", "care"),
       S("cab", C2, "Aceitar o cabelo natural e deixar crescer", "care", { log: "cabelo" }),
@@ -37,9 +39,9 @@ window.CONFIG = (function () {
     winsSub: "Marcos que se liberam conforme você registra.",
     noReward: "Seus marcos são medalhas. Eles aparecem na linha do tempo, em Evolução.",
     homeStat: (api, el, f) => el("div", { class: "stats" },
-      [[api.entries("vaga").length, "candidaturas"], [api.entries("projeto").length, "avanços no portfólio"], [Math.max(0, ...["ingles", "redes", "comida"].map(k => f.streak(f.habitDays(k)).cur)), "dias na maior sequência"]].map(([v, t]) => el("div", null, el("b", null, v), el("span", null, t)))),
-    evolution: u => [u.miniWeek(),
-      u.periods([["Dias de inglês", [...u.habitDays("ingles")]], ["Redes no limite", [...u.habitDays("redes")]], ["Alimentação", [...u.habitDays("comida")]], ["Candidaturas", u.entries("vaga").map(e => e.date)], ["Portfólio", u.entries("projeto").map(e => e.date)], ["UGC e afiliados", u.entries("ugc").map(e => e.date)]]),
+      [[api.entries("vaga").length, "candidaturas"], [api.entries("projeto").length, "avanços no portfólio"], [Math.max(0, ...["ingles", "redes", "doce", "refri", "natural"].map(k => f.streak(f.habitDays(k)).cur)), "dias na maior sequência"]].map(([v, t]) => el("div", null, el("b", null, v), el("span", null, t)))),
+    evolution: u => [u.weightChart(), u.compare("peso", "Fotos de evolução"), u.miniWeek(),
+      u.periods([["Dias de inglês", [...u.habitDays("ingles")]], ["Redes no limite", [...u.habitDays("redes")]], ["Dias sem doce", [...u.habitDays("doce")]], ["Dias sem refrigerante", [...u.habitDays("refri")]], ["Dias de cabelo natural", [...u.habitDays("natural")]], ["Candidaturas", u.entries("vaga").map(e => e.date)], ["Portfólio", u.entries("projeto").map(e => e.date)], ["UGC e afiliados", u.entries("ugc").map(e => e.date)]]),
       u.weekly("vaga", "Candidaturas por semana"),
       u.head("Antes e depois"), u.compare("cabelo", "Cabelo"), u.compare("projeto", "Projetos")]
   };
