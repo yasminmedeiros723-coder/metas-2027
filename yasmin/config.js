@@ -20,7 +20,7 @@ window.CONFIG = (function () {
       S("renda", C1, "Renda própria com UGC e afiliados", "tech", { log: "ugc", steps: ["Escolher um nicho para UGC", "Gravar vídeos de amostra", "Montar um mini portfólio", "Abordar marcas toda semana"] }),
       S("orat", C1, "Fazer um curso de oratória", "read"),
       S("ing", C1, "Avançar no inglês", "travel"),
-      S("peso", C2, "Chegar aos 65 kg", "care", { log: "peso", auto: a => { const l = a.entries("peso").reverse(); if (!l.length) return [0, 0, "kg", "Registre o primeiro peso"]; const max = Math.max(0, l[0].peso - 65); return max ? [Math.min(a.lost(), max), Math.round(max * 10) / 10, "kg"] : [1, 1, "kg", "Meta alcançada"]; } }),
+      S("peso", C2, "Chegar aos 65 kg", "care", { log: "peso", auto: a => { const ini = a.startW(); if (!ini) return [0, 0, "kg", "Informe o peso inicial"]; if (!a.entries("peso").length && ini <= 65) return [0, 0, "kg", "Registre uma pesagem"]; const max = Math.max(0, ini - 65); return max ? [Math.min(a.lost(), max), Math.round(max * 10) / 10, "kg"] : [1, 1, "kg", "Meta alcançada"]; } }),
       S("terapia", C2, "Começar a terapia", "care"),
       S("alim", C2, "Ter uma alimentação saudável", "care"),
       S("cab", C2, "Aceitar o cabelo natural e deixar crescer", "care", { log: "cabelo" }),

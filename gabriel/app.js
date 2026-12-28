@@ -140,11 +140,34 @@
     return n / span;
   }
   const weighs = () => entries("peso").reverse();
+  /* peso inicial informado à mão; sem ele, vale a primeira pesagem */
+  const initial = () => data.peso_inicial && data.peso_inicial.kg > 0 ? data.peso_inicial.kg : null;
+  const startW = () => initial() || (weighs()[0] || {}).peso || null;
   function lost() {
-    const l = weighs(); if (l.length < 2) return 0;
-    return Math.max(0, Math.round((l[0].peso - Math.min(...l.map(e => e.peso))) * 10) / 10);
+    const l = weighs(); if (!l.length) return 0;
+    return Math.max(0, Math.round((startW() - Math.min(...l.map(e => e.peso))) * 10) / 10);
   }
-  const api = { entries, checked, lost };
+  const startForms = {};
+  function startField(where) {
+    if (!startForms[where]) {
+      const inp = el("input", { type: "text", inputmode: "decimal", id: "ini_" + where, placeholder: "Ex.: 80,5", maxlength: 6 });
+      const msg = el("p", { class: "hint", role: "status" });
+      const f = el("form", { class: "field" }, el("label", { for: "ini_" + where }, "Peso inicial (kg)"),
+        h("addstep", inp, el("button", { type: "submit", class: "pill" }, "Salvar")), msg);
+      f.addEventListener("submit", ev => {
+        ev.preventDefault(); if (!ready()) return;
+        const raw = inp.value.trim().replace(",", "."), kg = Number(raw);
+        if (raw && !(kg >= 30 && kg <= 300)) { msg.textContent = "Digite um peso entre 30 e 300 kg."; return; }
+        msg.textContent = raw ? "Peso inicial salvo." : "Sem peso inicial: vale a primeira pesagem.";
+        inp.blur(); save("peso_inicial", raw ? { t: "ini", kg, date: today() } : null);
+      });
+      startForms[where] = { f, inp };
+    }
+    const { f, inp } = startForms[where];
+    if (document.activeElement !== inp) inp.value = initial() ? String(initial()).replace(".", ",") : "";
+    return f;
+  }
+  const api = { entries, checked, lost, startW };
 
   /* ---------- metas ---------- */
   const meta = id => data["m_" + id] || { t: "meta", passos: [] };
@@ -315,8 +338,8 @@
       : empty("Cada meta concluída ou prêmio liberado entra nesta linha do tempo.");
   }
   function weightChart() {
-    const l = weighs();
-    if (l.length < 2) return empty("O gráfico aparece com duas pesagens. A primeira é o ponto de partida.", "Registrar peso", () => openSheet({ kind: "log", type: "peso" }));
+    const w = weighs(), l = initial() && w.length ? [{ peso: initial() }, ...w] : w;
+    if (l.length < 2) return h("panel", startField("evo"), empty(initial() ? "Registre uma pesagem para ver o gráfico." : "Informe o peso inicial ou faça duas pesagens para ver o gráfico.", "Registrar peso", () => openSheet({ kind: "log", type: "peso" })));
     const vs = l.map(e => e.peso), goal = C.weightTarget || vs[0] - 32, min = Math.min(...vs) - 1, max = Math.max(...vs) + 1;
     const X = i => 10 + i / (vs.length - 1) * 300, Y = v => 10 + (max - v) / (max - min) * 130;
     const line = vs.map((v, i) => X(i) + "," + Y(v)).join(" ");
@@ -326,7 +349,7 @@
         el("defs", null, el("linearGradient", { id: "g", x1: 0, y1: 0, x2: 0, y2: 1 }, el("stop", { offset: 0, class: "s0" }), el("stop", { offset: 1, class: "s1" }))),
         el("path", { d: "M" + line.replace(/ /g, "L") + "L310,150L10,150Z", fill: "url(#g)" }),
         el("polyline", { points: line, class: "line" }), vs.map((v, i) => el("circle", { cx: X(i), cy: Y(v), r: 3.500, class: "pt" }))),
-      h("row", el("span", null, br(l[0].date) + ": " + num(vs[0]) + " kg"), el("span", null, br(l[l.length - 1].date))));
+      h("row", el("span", null, (l[0].date ? br(l[0].date) : "Início") + ": " + num(vs[0]) + " kg"), el("span", null, br(l[l.length - 1].date))), startField("evo"));
   }
   function weekly(type, title) {
     const l = entries(type), out = [];
@@ -441,6 +464,7 @@
       bar(i.p), el("p", { class: "hint" }, i.text),
       h("actions", btn("pill" + (i.prio ? " on" : ""), () => setMeta(g.id, { prio: !i.prio }), icon("star"), i.prio ? "Em foco" : "Pôr em foco"),
         el("button", { type: "button", disabled: waiting(), class: "pill" + (done ? " on" : ""), onclick: () => { save("c_" + g.id, { t: "check", v: !done, date: today() }).then(() => celebrate(false)); } }, icon("check"), done ? "Concluída" : "Concluir meta")),
+      g.log === "peso" ? startField("meta") : null,
       g.log ? btn("cta", () => openSheet({ kind: "log", type: g.log }), "Registrar") : null,
       g.months ? [el("h3", null, g.months.title), h("months", MESES.map((m, n) => { const k = g.months.key + (n + 1), on = checked(k);
         return el("button", { type: "button", class: "month" + (on ? " on" : ""), disabled: waiting(), "aria-pressed": String(on), onclick: () => save("c_" + k, { t: "check", v: !on, date: today() }) }, m); }))] : null,

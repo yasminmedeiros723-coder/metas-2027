@@ -29,7 +29,7 @@ window.CONFIG = (function () {
     ],
     rewards: api => {
       const kg = api.lost(), peso = api.entries("peso").reverse(), lv = api.entries("livro").reverse(), tr = api.entries("treino").reverse();
-      const kgDate = m => { const e = peso.find(x => peso[0].peso - x.peso >= m - 0.05); return e && e.date; };
+      const kgDate = m => { const e = peso.find(x => api.startW() - x.peso >= m - 0.05); return e && e.date; };
       const item = (key, label, need, value, date) => ({ key, label, need, on: value >= need, date, claim: true });
       return [
         { title: "Mangás do Naruto", value: kg, max: 32, unit: "kg", left: "kg para liberar", list: [5, 10, 15, 20, 25, 30, 32].map((m, i) => item("manga" + m, "Mangá " + (i + 1) + ": " + m + " kg", m, kg, kgDate(m))) },
