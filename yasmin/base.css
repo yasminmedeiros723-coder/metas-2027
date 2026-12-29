@@ -109,3 +109,5 @@ input[type=file]{font-size:12.500px;padding:9px}
 .mannequin{display:block;width:100%;height:380px;touch-action:pan-y;cursor:grab}
 .body figure{margin:0;min-width:0}.body figure img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--photo);display:block}
 .measures{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}.measures li{display:flex;gap:6px;align-items:baseline;border-bottom:1px solid var(--line);padding:6px 0;font-size:13px}.measures span{flex:1}.measures small{opacity:.7}
+td.mcell{padding:0}.mrow{display:flex;align-items:center;gap:8px;width:100%;padding:11px 4px}.mrow span:first-child{flex:1}.mrow .ico{width:16px;height:16px;opacity:.55;transition:transform .2s}.mrow.on{font-weight:700}.mrow.on .ico{transform:rotate(90deg)}
+.mdetail td{background:var(--surface2);text-align:left;padding:4px 12px}.mdetail li{display:flex;gap:10px;padding:6px 0;font-size:13px}.mdetail b{min-width:92px}

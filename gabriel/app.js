@@ -476,7 +476,7 @@
         : el("p", { class: "hint" }, "Nenhum gasto informado ainda."),
       btn("pill wide", () => openSheet({ kind: "costs" }), l.length ? "Ver mês a mês" : "Informar gastos"));
   }
-  let costForm = null;
+  let costForm = null, costMonth = 0;
   function costFields() {
     if (!costForm) {
       let editing = null; const on = new Set(), msg = el("p", { class: "msg", role: "status" });
@@ -502,9 +502,14 @@
   }
   function costSheet() {
     const l = costs(), f = costFields(), total = yearCost();
-    return [el("h2", null, "Gastos com saúde"), el("p", { class: "hint" }, "Estimativa para 2027. Os valores ficam só neste aparelho e entram no backup."),
+    return [el("h2", null, "Gastos com saúde"), el("p", { class: "hint" }, "Estimativa para 2027. Toque em um mês para ver o detalhamento. Os valores ficam só neste aparelho e entram no backup."),
       l.length ? [h("panel", el("table", null, el("tr", null, el("th"), el("th", null, "Estimativa")),
-          MESES.map((x, i) => el("tr", null, el("td", null, x), el("td", null, brl(monthCost(i + 1))))),
+          MESES.map((x, i) => {
+            const n = i + 1, open = costMonth === n, itens = l.filter(c => c.meses.includes(n));
+            return [el("tr", null, el("td", { colspan: 2, class: "mcell" }, el("button", { type: "button", class: "mrow" + (open ? " on" : ""), id: "gm" + n, "aria-expanded": String(open), onclick: () => { costMonth = open ? 0 : n; renderSheet(); } },
+              el("span", null, x), el("span", null, brl(monthCost(n))), icon("right")))),
+              open ? el("tr", { class: "mdetail" }, el("td", { colspan: 2 }, el("ul", null, itens.length ? itens.map(c => el("li", null, el("b", null, brl(c.v)), el("span", null, c.nome))) : el("li", null, "Sem gastos neste mês.")))) : null];
+          }),
           el("tr", null, el("td", null, el("b", null, "Total do ano")), el("td", null, el("b", null, brl(total))))),
           el("p", { class: "hint" }, "Média por mês: " + brl(total / 12))),
         el("h3", null, "Itens"), el("ul", { class: "log" }, l.map(c => el("li", null, el("div", null, el("strong", null, c.nome),
