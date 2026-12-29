@@ -374,7 +374,70 @@
     for (let w = 7; w >= 0; w--) { const end = add(today(), -w * 7), start = add(end, -6); out.push({ label: short(end), v: l.filter(e => e.date >= start && e.date <= end).length }); }
     return bars(out, 0, title);
   }
-  const viewEvo = () => [head("Sua evolução"), C.evolution({ el, h, head, entries, compare, periods, weightChart, weekly, miniWeek, habitDays, empty, openLog: t => openSheet({ kind: "log", type: t }), br }),
+  /* ---------- boneco por medidas ---------- */
+  const male = C.id === "gabriel";
+  const PARTS = [["altura", "Altura (cm)", 130, 220, true], ["peso", "Peso (kg)", 30, 300, true], ["cintura", "Cintura (cm)", 45, 200], ["quadril", "Quadril (cm)", 60, 200],
+    ["busto", male ? "Peito (cm)" : "Busto (cm)", 60, 200], ["braco", "Braço (cm)", 18, 70], ["coxa", "Coxa (cm)", 30, 110]];
+  const measures = () => allEntries("medidas").reverse();
+  let bodyView = null, bodyFirst = false, bodyKey = "", bodyFit = null;
+  function bodyPanel() {
+    const l = measures();
+    if (!l.length) return h("panel body", el("h3", null, "Seu boneco"), empty("Informe altura, peso e medidas para montar um boneco com o seu corpo de hoje.", "Informar medidas", () => openSheet({ kind: "body" })));
+    if (!bodyView) {
+      const canvas = el("canvas", { class: "mannequin", "aria-label": "Boneco 3D. Arraste para girar." });
+      bodyView = { canvas, v: window.Body && window.Body.viewer(canvas) };
+    }
+    const first = l[0], now = l[l.length - 1], cur = bodyFirst ? first : now, photo = photos("peso");
+    const shot = bodyFirst ? photo[0] : photo[photo.length - 1];
+    const key = JSON.stringify(cur) + Math.max(...l.map(e => e.altura));
+    if (bodyView.v) {
+      if (key !== bodyKey) { bodyKey = key; bodyFit = window.Body.fit(cur, male); bodyView.v.show(bodyFit.verts, male, cur.altura, Math.max(...l.map(e => e.altura))); }
+      requestAnimationFrame(() => bodyView.v.draw());
+    }
+    const off = bodyFit && PARTS.slice(2).some(([k]) => cur[k] && Math.abs(bodyFit.got[k] - cur[k]) > 2);
+    return h("panel body", el("h3", null, "Seu boneco"),
+      l.length > 1 ? h("actions", btn("pill" + (bodyFirst ? " on" : ""), () => { bodyFirst = true; render(); }, br(first.date)), btn("pill" + (bodyFirst ? "" : " on"), () => { bodyFirst = false; render(); }, "Atual")) : null,
+      h("stage" + (shot ? " withphoto" : ""), bodyView.v ? bodyView.canvas : el("p", { class: "hint" }, "Este aparelho não conseguiu abrir o 3D."),
+        shot ? el("figure", null, el("img", { src: shot.foto, alt: "Sua foto de " + br(shot.date) }), el("figcaption", { class: "hint" }, "Foto de " + br(shot.date))) : null),
+      el("p", { class: "hint" }, "Arraste o boneco para girar. Medidas de " + br(cur.date) + "."),
+      el("ul", { class: "measures" }, PARTS.filter(([k]) => cur[k]).map(([k, label]) => {
+        const diff = Math.round((cur[k] - first[k]) * 10) / 10;
+        return el("li", null, el("span", null, label), el("b", null, num(cur[k])), !bodyFirst && first[k] && diff ? el("small", null, (diff > 0 ? "+" : "") + num(diff)) : null);
+      })),
+      off ? el("p", { class: "hint" }, "Alguma medida ficou só aproximada no boneco.") : null,
+      el("p", { class: "hint" }, "É uma representação aproximada, feita pelas medidas."),
+      h("actions", btn("cta", () => openSheet({ kind: "body" }), "Atualizar medidas"), btn("link", () => { if (confirm("Apagar as medidas de " + br(now.date) + "?")) save(now.id, null); }, "Apagar a última")));
+  }
+  let bodyForm = null;
+  function bodySheet() {
+    if (!bodyForm) {
+      const inputs = {}, msg = el("p", { class: "msg", role: "status" });
+      const rows = PARTS.map(([k, label]) => { inputs[k] = el("input", { type: "text", inputmode: "decimal", id: "md_" + k, maxlength: 6 }); return h("field", el("label", { for: "md_" + k }, label), inputs[k]); });
+      const node = el("form", { novalidate: true }, rows, el("button", { type: "submit", class: "cta" }, "Salvar medidas"), msg);
+      node.addEventListener("submit", async ev => {
+        ev.preventDefault(); if (!ready()) return;
+        const doc = { t: "medidas", date: today() };
+        for (const [k, label, lo, hi, req] of PARTS) {
+          const raw = inputs[k].value.trim().replace(",", ".");
+          if (!raw) { if (req) { msg.textContent = "Preencha: " + label + "."; return; } continue; }
+          const v = Number(raw); if (!(v >= lo && v <= hi)) { msg.textContent = label + ": digite um valor entre " + lo + " e " + hi + "."; return; }
+          doc[k] = v;
+        }
+        const same = measures().find(e => e.date === doc.date);
+        try { await write(same ? same.id : "medidas_" + Date.now(), doc); bodyFirst = false; closeSheet(); tab = "evolucao"; render(); } catch (e) { msg.textContent = "Não salvou."; }
+      });
+      bodyForm = { node, inputs, msg };
+    }
+    return bodyForm;
+  }
+  function fillBody() {
+    const l = measures(), last = l[l.length - 1] || {}, w = weighs(), f = bodySheet();
+    const peso = w.length ? w[w.length - 1].peso : initial();
+    PARTS.forEach(([k]) => { const v = k === "peso" ? peso || last.peso : last[k]; f.inputs[k].value = v ? String(v).replace(".", ",") : ""; });
+    f.msg.textContent = "";
+  }
+
+  const viewEvo = () => [head("Sua evolução"), bodyPanel(), C.evolution({ el, h, head, entries, compare, periods, weightChart, weekly, miniWeek, habitDays, empty, openLog: t => openSheet({ kind: "log", type: t }), br }),
     head("Linha do tempo de conquistas"), timeline()];
 
   function viewGoals() {
@@ -539,7 +602,7 @@
         : el("p", { class: "hint" }, standalone ? "No Chrome, abra o menu de três pontos e toque em Instalar app ou Adicionar à tela inicial. Se já instalou, está tudo certo." : "Nesta versão dentro do Claude, use o menu do Chrome e Adicionar à tela inicial. A instalação completa é da versão PWA.")];
   }
 
-  function openSheet(s) { sheet = s; renderSheet(); $("sheet").hidden = false; $("sheet-box").scrollTop = 0; document.body.classList.add("locked"); $("close").focus(); }
+  function openSheet(s) { if (s.kind === "body") fillBody(); sheet = s; renderSheet(); $("sheet").hidden = false; $("sheet-box").scrollTop = 0; document.body.classList.add("locked"); $("close").focus(); }
   function closeSheet() { sheet = null; $("sheet").hidden = true; document.body.classList.remove("locked"); }
   function renderSheet() {
     if (!sheet) return;
@@ -547,6 +610,7 @@
     let k;
     if (sheet.kind === "menu") k = [el("h2", null, "O que vamos registrar?"), h("menu", Object.entries(C.logs).map(([t, L]) => editable("tile", "log-" + t, L.title, btn("menu-item", () => openSheet({ kind: "log", type: t }), art("log-" + t, L.art), el("strong", null, L.title)))))];
     else if (sheet.kind === "log") k = [editable("sheet-art", "log-" + sheet.type, C.logs[sheet.type].title, art("log-" + sheet.type, C.logs[sheet.type].art)), el("h2", null, C.logs[sheet.type].title), form(sheet.type), el("h3", null, "Histórico"), logList(sheet.type)];
+    else if (sheet.kind === "body") k = [el("h2", null, "Suas medidas"), el("p", { class: "hint" }, "Use uma fita métrica sem apertar: cintura na parte mais fina, quadril e " + (male ? "peito" : "busto") + " na parte mais larga, braço e coxa no meio do braço e no alto da coxa. Altura e peso são obrigatórios."), bodySheet().node];
     else if (sheet.kind === "goal") k = goalSheet(C.goals.find(g => g.id === sheet.id));
     else k = settingsSheet();
     $("sheet-body").replaceChildren(...k.flat(3).filter(Boolean));
