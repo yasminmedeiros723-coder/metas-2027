@@ -270,6 +270,7 @@
         h("hero-txt", el("p", null, date.charAt(0).toUpperCase() + date.slice(1)), el("h1", null, hi + ", " + C.name), el("em", null, quote))),
       waiting() ? h("panel countdown", el("h3", null, countdown()), el("p", { class: "hint" }, "Tudo passa a contar em 01/01/2027. Até lá, vocês podem escolher capas, etapas e prazos.")) : null,
       h("year", ring(yearProgress(), 132, "de 2027"), C.homeStat(api, el, { habitDays, streak, goalInfo })),
+      costPanel(),
       head("Metas em foco", "Toque na estrela de uma meta para trazê-la aqui."),
       prio.length ? h("focus", prio.map(g => goalCard(g, true))) : empty("Nenhuma meta em foco.", "Escolher metas", () => go("metas")),
       head("Hábitos de hoje"), h("habits", C.habits.map(habitRow)),
@@ -462,6 +463,57 @@
         : empty(C.noReward)];
   }
 
+  /* ---------- gastos com saúde (valores ficam só no aparelho, nunca no código) ---------- */
+  const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const costs = () => Object.entries(data).filter(([, d]) => d.t === "gasto" && d.v > 0 && Array.isArray(d.meses))
+    .map(([id, d]) => ({ ...d, id })).sort((a, b) => a.id.localeCompare(b.id));
+  const monthCost = m => Math.round(costs().reduce((a, c) => a + (c.meses.includes(m) ? c.v : 0), 0) * 100) / 100;
+  const yearCost = () => Math.round(MESES.reduce((a, x, i) => a + monthCost(i + 1), 0) * 100) / 100;
+  function costPanel() {
+    const l = costs(), m = waiting() ? 1 : new Date().getMonth() + 1;
+    return h("panel", el("h3", null, "Gastos com saúde em 2027"),
+      l.length ? [el("p", null, "Estimativa do ano: ", el("b", null, brl(yearCost()))), el("p", { class: "hint" }, MESES[m - 1] + ": " + brl(monthCost(m)))]
+        : el("p", { class: "hint" }, "Nenhum gasto informado ainda."),
+      btn("pill wide", () => openSheet({ kind: "costs" }), l.length ? "Ver mês a mês" : "Informar gastos"));
+  }
+  let costForm = null;
+  function costFields() {
+    if (!costForm) {
+      let editing = null; const on = new Set(), msg = el("p", { class: "msg", role: "status" });
+      const nome = el("input", { type: "text", id: "gs_nome", maxlength: 40 }), val = el("input", { type: "text", inputmode: "decimal", id: "gs_v", maxlength: 9 });
+      const chips = MESES.map((x, i) => el("button", { type: "button", class: "month", "aria-pressed": "false", onclick: () => mark(i + 1, !on.has(i + 1)) }, x));
+      const mark = (n, v) => { v ? on.add(n) : on.delete(n); chips[n - 1].className = "month" + (v ? " on" : ""); chips[n - 1].setAttribute("aria-pressed", String(v)); };
+      const fill = c => { editing = c ? c.id : null; nome.value = c ? c.nome : ""; val.value = c ? String(c.v).replace(".", ",") : ""; MESES.forEach((x, i) => mark(i + 1, !!c && c.meses.includes(i + 1))); msg.textContent = ""; };
+      const node = el("form", { novalidate: true }, h("field", el("label", { for: "gs_nome" }, "Nome do gasto"), nome), h("field", el("label", { for: "gs_v" }, "Valor em cada mês marcado (R$)"), val),
+        el("p", { class: "hint" }, "Meses em que você paga"), h("months", chips), el("button", { type: "submit", class: "cta" }, "Salvar gasto"),
+        el("button", { type: "button", class: "link", onclick: () => fill(null) }, "Limpar"), msg);
+      node.addEventListener("submit", ev => {
+        ev.preventDefault(); if (!ready()) return;
+        const raw = val.value.trim(), v = Number(raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw);
+        if (!nome.value.trim()) { msg.textContent = "Preencha o nome."; return; }
+        if (!(v > 0 && v < 1e6)) { msg.textContent = "Digite um valor válido."; return; }
+        if (!on.size) { msg.textContent = "Marque pelo menos um mês."; return; }
+        const id = editing || "gasto_" + Date.now(), doc = { t: "gasto", nome: nome.value.trim(), v, meses: [...on].sort((a, b) => a - b) };
+        fill(null); msg.textContent = "Gasto salvo."; save(id, doc);
+      });
+      costForm = { node, fill };
+    }
+    return costForm;
+  }
+  function costSheet() {
+    const l = costs(), f = costFields(), total = yearCost();
+    return [el("h2", null, "Gastos com saúde"), el("p", { class: "hint" }, "Estimativa para 2027. Os valores ficam só neste aparelho e entram no backup."),
+      l.length ? [h("panel", el("table", null, el("tr", null, el("th"), el("th", null, "Estimativa")),
+          MESES.map((x, i) => el("tr", null, el("td", null, x), el("td", null, brl(monthCost(i + 1))))),
+          el("tr", null, el("td", null, el("b", null, "Total do ano")), el("td", null, el("b", null, brl(total))))),
+          el("p", { class: "hint" }, "Média por mês: " + brl(total / 12))),
+        el("h3", null, "Itens"), el("ul", { class: "log" }, l.map(c => el("li", null, el("div", null, el("strong", null, c.nome),
+          el("p", null, brl(c.v) + " em " + (c.meses.length === 12 ? "todos os meses" : c.meses.map(n => MESES[n - 1]).join(", "))),
+          btn("link", () => { f.fill(c); f.node.scrollIntoView(); }, "Editar"), btn("link", () => { if (confirm("Apagar " + c.nome + "?")) { f.fill(null); save(c.id, null); } }, "Apagar")))))]
+        : empty("Adicione um gasto abaixo ou restaure um arquivo de estimativa nos ajustes."),
+      el("h3", null, "Adicionar ou editar"), f.node];
+  }
+
   /* ---------- painel deslizante: registros, metas, ajustes ---------- */
   function shrink(file, side = 720) {
     return new Promise((res, rej) => {
@@ -611,6 +663,7 @@
     if (sheet.kind === "menu") k = [el("h2", null, "O que vamos registrar?"), h("menu", Object.entries(C.logs).map(([t, L]) => editable("tile", "log-" + t, L.title, btn("menu-item", () => openSheet({ kind: "log", type: t }), art("log-" + t, L.art), el("strong", null, L.title)))))];
     else if (sheet.kind === "log") k = [editable("sheet-art", "log-" + sheet.type, C.logs[sheet.type].title, art("log-" + sheet.type, C.logs[sheet.type].art)), el("h2", null, C.logs[sheet.type].title), form(sheet.type), el("h3", null, "Histórico"), logList(sheet.type)];
     else if (sheet.kind === "body") k = [el("h2", null, "Suas medidas"), el("p", { class: "hint" }, "Use uma fita métrica sem apertar: cintura na parte mais fina, quadril e " + (male ? "peito" : "busto") + " na parte mais larga, braço e coxa no meio do braço e no alto da coxa. Altura e peso são obrigatórios."), bodySheet().node];
+    else if (sheet.kind === "costs") k = costSheet();
     else if (sheet.kind === "goal") k = goalSheet(C.goals.find(g => g.id === sheet.id));
     else k = settingsSheet();
     $("sheet-body").replaceChildren(...k.flat(3).filter(Boolean));
