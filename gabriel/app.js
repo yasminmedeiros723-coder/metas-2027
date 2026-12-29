@@ -208,7 +208,25 @@
   const picker = el("input", { type: "file", accept: "image/*", hidden: true, id: "picker" });
   picker.addEventListener("change", () => { setCover(pickSlot, picker); });
   document.body.append(picker);
-  function pick(slot) { if (!ready()) return; pickSlot = slot; picker.click(); }
+  /* câmera: capture abre a câmera direto; sem ele abre a galeria */
+  const shooter = el("input", { type: "file", accept: "image/*", capture: "environment", hidden: true, id: "shooter" });
+  shooter.addEventListener("change", () => { setCover(pickSlot, shooter); });
+  const chooser = el("dialog", { class: "chooser", "aria-label": "Trocar a foto" },
+    el("button", { type: "button", class: "cta", id: "ch_cam", onclick: () => { chooser.close(); shooter.click(); } }, "Tirar foto"),
+    el("button", { type: "button", class: "pill wide", id: "ch_gal", onclick: () => { chooser.close(); picker.click(); } }, "Escolher da galeria"),
+    el("button", { type: "button", class: "link", onclick: () => chooser.close() }, "Cancelar"));
+  document.body.append(shooter, chooser);
+  function pick(slot) { if (!ready()) return; pickSlot = slot; chooser.showModal(); }
+  function photoInput(id) {
+    const gal = el("input", { type: "file", accept: "image/*", id, hidden: true });
+    const cam = el("input", { type: "file", accept: "image/*", capture: "environment", id: id + "_cam", hidden: true });
+    const prev = el("img", { class: "preview", alt: "Foto escolhida", hidden: true });
+    let file = null;
+    const set = f => { file = f || null; if (prev.src) URL.revokeObjectURL(prev.src); if (file) prev.src = URL.createObjectURL(file); else prev.removeAttribute("src"); prev.hidden = !file; };
+    [gal, cam].forEach(i => i.addEventListener("change", () => { if (i.files[0]) set(i.files[0]); i.value = ""; }));
+    return { id, get file() { return file; }, set value(v) { if (!v) set(null); },
+      node: el("div", null, h("actions", btn("pill", () => cam.click(), icon("camera"), "Tirar foto"), btn("pill", () => gal.click(), "Escolher da galeria")), gal, cam, prev) };
+  }
   function editable(cls, slot, name, node) {
     return h("slot " + cls, node,
       el("button", { type: "button", class: "edit", id: "ed_" + cls + "_" + slot, "data-slot": slot, "aria-label": "Trocar a foto: " + name, onclick: () => pick(slot) }, icon("camera")),
@@ -408,11 +426,11 @@
       let i;
       if (f.kind === "area") i = el("textarea", { rows: 4 });
       else if (f.kind === "select") i = el("select", null, f.options.map(o => el("option", null, o)));
-      else if (f.kind === "photo") i = el("input", { type: "file", accept: "image/*" });
+      else if (f.kind === "photo") i = photoInput(type + "_" + f.k);
       else i = el("input", { type: f.kind === "number" ? "text" : f.kind, inputmode: f.kind === "number" ? "decimal" : null });
-      i.id = type + "_" + f.k; if (f.kind === "date") i.value = today();
+      if (f.kind !== "photo") i.id = type + "_" + f.k; if (f.kind === "date") i.value = today();
       inputs[f.k] = i;
-      return h("field" + (f.kind === "photo" ? " photo" : ""), el("label", { for: i.id }, f.kind === "photo" ? icon("camera") : null, f.label), i);
+      return h("field" + (f.kind === "photo" ? " photo" : ""), el("label", { for: i.id }, f.kind === "photo" ? icon("camera") : null, f.label), i.node || i);
     });
     const submit = el("button", { type: "submit", class: "cta" }, F.button);
     const node = el("form", { novalidate: true }, rows, submit, msg);
@@ -424,7 +442,7 @@
       try {
         for (const f of fields) {
           const i = inputs[f.k];
-          if (f.kind === "photo") { if (i.files[0]) doc[f.k] = await shrink(i.files[0]); else if (f.req) throw new Error("Escolha uma foto."); continue; }
+          if (f.kind === "photo") { if (i.file) doc[f.k] = await shrink(i.file); else if (f.req) throw new Error("Escolha uma foto."); continue; }
           let v = i.value.trim();
           if (f.req && !v) throw new Error("Preencha: " + f.label + ".");
           if (f.kind === "number") { v = Number(v.replace(",", ".")); if (!(v > 20 && v < 400)) throw new Error("Digite o peso em kg, por exemplo 98,5."); }

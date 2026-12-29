@@ -100,3 +100,7 @@ input[type=file]{font-size:12.500px;padding:9px}
 .edit{position:absolute;top:8px;right:8px;z-index:2;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#000a;color:#fff;border:1px solid #fff6}
 .edit .ico{width:18px;height:18px}.edit.undo{right:50px}
 .cover>.edit{top:14px;right:64px;width:42px;height:42px}.cover>.edit.undo{right:114px}
+
+.preview{display:block;width:96px;height:120px;object-fit:cover;border-radius:var(--photo);margin-top:10px}.preview[hidden]{display:none}
+.chooser{margin:auto;width:min(300px,86vw);border:0;border-radius:var(--radius);padding:18px;background:var(--surface);color:inherit}
+.chooser[open]{display:grid;gap:10px;justify-items:stretch;text-align:center}.chooser button{text-align:center;justify-content:center}.chooser::backdrop{background:#000a}
