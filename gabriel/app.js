@@ -449,6 +449,14 @@
       h("field", el("label", null, "Cabelo"), h("actions", HAIR.map(([k, label]) => btn("pill small" + (look.cabelo === k ? " on" : ""), () => setLook({ cabelo: k }), label)))),
       swatches("corCabelo"), swatches("pele"), male ? null : swatches("top"), swatches("short")];
   }
+  /* tom de pele médio das bochechas, testa e nariz, para o corpo combinar com a foto */
+  function skinOf(g) {
+    const px = [];
+    for (const [x, y] of [[150, 290], [330, 290], [240, 130], [240, 270]]) { const d = g.getImageData(x - 14, y - 14, 28, 28).data; for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2]]); }
+    px.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]);
+    const mid = px.slice(px.length * .25 | 0, px.length * .75 | 0);
+    return "#" + [0, 1, 2].map(c => Math.round(mid.reduce((s, p) => s + p[c], 0) / mid.length).toString(16).padStart(2, "0")).join("");
+  }
   function startCrop(file) {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
@@ -457,7 +465,7 @@
       const paint = guide => {
         const s = 480 / Math.min(img.width, img.height) * zoom, w = img.width * s, ht = img.height * s;
         g.clearRect(0, 0, 480, 480); g.drawImage(img, (480 - w) / 2 + x, (480 - ht) / 2 + y, w, ht);
-        if (guide) { g.strokeStyle = "#fff"; g.lineWidth = 4; g.setLineDash([12, 8]); g.beginPath(); g.ellipse(240, 240, 200, 236, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
+        if (guide) { g.strokeStyle = "#fff"; g.lineWidth = 4; g.setLineDash([12, 8]); g.beginPath(); g.ellipse(240, 240, 200, 236, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); for (const [yy, t] of [[206, "olhos"], [346, "boca"]]) { g.beginPath(); g.moveTo(120, yy); g.lineTo(360, yy); g.stroke(); g.fillStyle = "#fff"; g.font = "700 22px sans-serif"; g.fillText(t, 368, yy + 7); } }
       };
       cv.addEventListener("pointerdown", e => { last = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
       cv.addEventListener("pointermove", e => { if (!last) return; const k = 480 / cv.clientWidth; x += (e.clientX - last[0]) * k; y += (e.clientY - last[1]) * k; last = [e.clientX, e.clientY]; paint(true); });
@@ -465,8 +473,8 @@
       const range = el("input", { type: "range", min: 1, max: 4, step: .05, value: zoom, "aria-label": "Zoom" });
       range.addEventListener("input", () => { zoom = Number(range.value); paint(true); });
       const done = () => { crop = null; URL.revokeObjectURL(url); };
-      crop = { node: h("field", el("label", null, "Encaixe o rosto no oval: queixo embaixo, testa em cima"), cv, range,
-        h("actions", btn("cta", () => { paint(false); const out = cv.toDataURL("image/jpeg", .85); done(); looker.head = true; setLook({ rosto: out }); }, "Usar esta foto"), btn("link", () => { done(); renderSheet(); }, "Cancelar"))) };
+      crop = { node: h("field", el("label", null, "Encaixe o rosto no oval e alinhe olhos e boca nas linhas"), cv, range,
+        h("actions", btn("cta", () => { paint(false); const out = cv.toDataURL("image/jpeg", .9), pele = skinOf(g); done(); looker.head = true; setLook({ rosto: out, pele }); }, "Usar esta foto"), btn("link", () => { done(); renderSheet(); }, "Cancelar"))) };
       paint(true); renderSheet();
     };
     img.onerror = () => { URL.revokeObjectURL(url); note("Não consegui abrir essa foto. Tente outra."); };
