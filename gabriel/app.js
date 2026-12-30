@@ -417,6 +417,7 @@
   const HAIR = [["careca", "Careca"], ["raspado", "Raspado"], ["curto", "Curto"], ["cacheado", "Cacheado curto"], ["cacheado-longo", "Cacheado longo"], ["ondulado-curto", "Ondulado curto"], ["ondulado-medio", "Ondulado médio"], ["ondulado-longo", "Ondulado longo"], ["liso-medio", "Liso médio"], ["liso-longo", "Liso longo"], ["coque", "Coque"]];
   const HAIR_M = [["careca", "Careca"], ["raspado", "Raspado"], ["h-social", "Social com risca"], ["h-topete", "Topete"], ["h-tras", "Para trás"], ["h-franja", "Franja curta"], ["curto", "Curto"], ["cacheado", "Cacheado"], ["ondulado-curto", "Ondulado"], ["ondulado-medio", "Ondulado médio"], ["liso-medio", "Liso médio"], ["coque", "Coque"]];
   const BEARD = [[0, "Sem barba"], [1, "Por fazer"], [2, "Bigode"], [3, "Cavanhaque"], [4, "Barba cheia"]];
+  const BROWS = [[0, "Natural"], [1, "Reta"], [2, "Arqueada"], [3, "Angulosa"], [4, "Arredondada"], [5, "Ascendente"]];
   const COLORS = {
     pele: ["Cor da pele", ["#f1d0bb", "#e2b398", "#cca185", "#a9775a", "#80533c", "#52342a"]],
     corCabelo: ["Cor do cabelo", ["#141110", "#2b1d16", "#5a3a26", "#8a4a2a", "#c39a5f", "#8f8c89"]],
@@ -461,6 +462,7 @@
         el("p", { class: "hint" }, "A foto não é colada no boneco. Ela serve de comparação enquanto você ajusta os traços e define o tom de pele inicial.")),
       h("field", el("label", null, "Traços"), h("actions", Object.keys(FACE).map(k => btn("pill small" + (facePart === k ? " on" : ""), () => { facePart = k; looker.head = true; renderSheet(); }, k)))),
       facePart === "Rosto" ? h("field", el("label", null, "Formato"), h("actions", SHAPES.map(([k, label]) => btn("pill small" + (look.formato === k ? " on" : ""), () => setLook({ formato: k }), label)))) : null,
+      facePart === "Sobrancelhas" ? h("field", el("label", null, "Formato"), h("actions", BROWS.map(([k, label]) => btn("pill small" + ((look.sobrF || 0) === k ? " on" : ""), () => { looker.head = true; setLook({ sobrF: k }); }, label)))) : null,
       FACE[facePart].map(([k, label, less, more]) => {
         const i = el("input", { type: "range", min: -1, max: 1, step: .1, value: look[k] || 0, "aria-label": label });
         i.addEventListener("input", () => { if (looker.v) looker.v.look({ ...window.Body.DEF, ...lookNow(), [k]: Number(i.value) }); });

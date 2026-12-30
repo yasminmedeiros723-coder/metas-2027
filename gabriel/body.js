@@ -107,7 +107,7 @@ window.Body = (() => {
     return v;
   }
   /* ---------- aparência: cabelo gerado a partir da própria cabeça ---------- */
-  const DEF = { pele: "#cca185", corCabelo: "#2b1d16", cabelo: "curto", top: "#57595e", short: "#57595e", olhos: "#4a2c1a", boca: "", barba: 0, formato: "", sobrE: 0, sardas: 0 };
+  const DEF = { pele: "#cca185", corCabelo: "#2b1d16", cabelo: "curto", top: "#57595e", short: "#57595e", olhos: "#4a2c1a", boca: "", barba: 0, sobrF: 0, formato: "", sobrE: 0, sardas: 0 };
   function headBox(v) {
     const [lo, hi] = extent(v), chin = lo + .868 * (hi - lo);
     let x = 0, z0 = 1e9, z1 = -1e9;
@@ -121,7 +121,7 @@ window.Body = (() => {
     const plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
     const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     let q = 7; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
-    const margin = i => { const u = (v[i * 3 + 1] - B.chin) / B.h, z = (v[i * 3 + 2] - B.zc) / B.rz; return u > 1.2 ? -1 : u - Math.max(.3, Math.min(.77, .60 + .34 * z)); }, scalp = i => margin(i) > 0;
+    const margin = i => { const u = (v[i * 3 + 1] - B.chin) / B.h, z = (v[i * 3 + 2] - B.zc) / B.rz; const xx = Math.min(1, Math.abs(v[i * 3]) / B.rx); return u > 1.2 ? -1 : u - Math.max(.3, Math.min(.77, .60 + .34 * z) - (style === "raspado" || style.startsWith("h-") ? 0 : .2 * xx * xx * Math.max(0, z))); }, scalp = i => margin(i) > 0;
     const at = (i, t) => { const n = unit([nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]]); return [plus([v[i * 3], v[i * 3 + 1], v[i * 3 + 2]], n, t), n]; };
     const vert = (p, n, tone, kind, edge = 1) => { P.push(...p); N.push(...n); K.push(tone, edge, kind); };
     const curly = style.startsWith("cacheado"), long = style === "cacheado-longo" || style.startsWith("liso");
@@ -130,7 +130,7 @@ window.Body = (() => {
     let total = 0;
     for (let f = 0; f < t.length; f += 3) {
       const ids = [t[f], t[f + 1], t[f + 2]];
-      if (ids.some(i => margin(i) > -.04 && v[i * 3 + 1] > B.chin)) for (const i of ids) { const male = style.startsWith("h-") || (B.male && style === "curto"), [p, n] = at(i, style === "raspado" || male ? .012 : .028), u = (v[i * 3 + 1] - B.chin) / B.h; vert(p, n, male ? Math.max(.12, Math.min(1, (u - .52) / .34)) : 1, 1, margin(i)); }
+      if (ids.some(i => margin(i) > -.04 && v[i * 3 + 1] > B.chin)) for (const i of ids) { const male = style.startsWith("h-") || (B.male && style === "curto"), [p, n] = at(i, style === "raspado" || male ? .012 : .014), u = (v[i * 3 + 1] - B.chin) / B.h; vert(p, n, male ? Math.max(.12, Math.min(1, (u - .52) / .34)) : 1, 1, margin(i)); }
       if (!ids.every(scalp)) continue;
       const [a, b, c] = ids.map(i => at(i, .03)[0]), ar = Math.hypot(...cross(plus(b, a, -1), plus(c, a, -1))) / 2;
       total += ar; tris.push(ids); areas.push(total);
@@ -188,7 +188,7 @@ window.Body = (() => {
     /* cabelos soltos: mechas que descem pela cabeça e caem sobre ombros e costas */
     const flow = o => {
       const cy0 = B.chin + B.h * .52, R = [B.rx * 1.05, B.h * .50, B.rz * 1.06], end = B.chin - o.drop;
-      const top = B.chin + .4, DY = .12, rows = Math.ceil((top - end + .8) / DY), A = 48;
+      const top = cy0 + .1, DY = .12, rows = Math.ceil((top - end + .8) / DY), A = 48;
       const body = Array.from({ length: rows }, () => new Float32Array(A));
       for (const i of M.tris) {
         const x = v[i * 3], y = v[i * 3 + 1], z = v[i * 3 + 2] - B.zc, r = Math.round((top - y) / DY);
@@ -197,6 +197,18 @@ window.Body = (() => {
         for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (body[r + j]) body[r + j][(a + k + A) % A] = Math.max(body[r + j][(a + k + A) % A], d);
       }
       const bodyR = (y, th) => { const row = body[Math.max(0, Math.min(rows - 1, Math.round((top - y) / DY)))]; const f = (th + Math.PI) / (2 * Math.PI) * A - .5, i = Math.floor(f), t = f - i; return row[(i + A) % A] * (1 - t) + row[(i + 1 + A) % A] * t; };
+      const SA = 48, SP = 24, surf = new Float32Array(SA * SP);
+      for (const i of M.tris) {
+        const x = v[i * 3], y = v[i * 3 + 1] - cy0, z = v[i * 3 + 2] - B.zc;
+        if (v[i * 3 + 1] < B.chin || Math.abs(x) > B.rx * 1.3) continue;
+        const a = Math.floor((Math.atan2(x, z) + Math.PI) / (2 * Math.PI) * SA) % SA, e = Math.max(0, Math.min(SP - 1, Math.floor((Math.atan2(y, Math.hypot(x, z)) / Math.PI + .5) * SP))), d = Math.hypot(x, y, z);
+        for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (e + j >= 0 && e + j < SP) { const n = (e + j) * SA + (a + k + SA) % SA; surf[n] = Math.max(surf[n], d); }
+      }
+      const headR = (th, phi) => {
+        const fa = (th + Math.PI) / (2 * Math.PI) * SA - .5, fe = Math.max(0, Math.min(SP - 1.001, (phi / Math.PI + .5) * SP - .5)), a = Math.floor(fa), e = Math.floor(fe), ta = fa - a, te = fe - e;
+        const at = (ee, aa) => surf[ee * SA + (aa + SA * 2) % SA] || B.rx;
+        return (at(e, a) * (1 - ta) + at(e, a + 1) * ta) * (1 - te) + (at(e + 1, a) * (1 - ta) + at(e + 1, a + 1) * ta) * te;
+      };
       const pos = (th, y, r) => [r * Math.sin(th), y, B.zc + r * Math.cos(th)];
       for (let g = 0; g < o.clumps; g++) {
         const [p0] = root(), thr = Math.atan2(p0[0] / R[0], (p0[2] - B.zc) / R[2]), phr = Math.asin(Math.max(-1, Math.min(1, (p0[1] - cy0) / R[1])));
@@ -209,19 +221,18 @@ window.Body = (() => {
           let arc = 0, prev = null, last = 0;
           const push = (th, y, r, k) => {
             /* passa por fora da orelha */
-            if (!B.male) { const da = (Math.abs(th) - 1.55) / .5, dy = (y - B.chin - B.h * .4) / (B.h * .22); r += .24 * Math.exp(-da * da - dy * dy); }
+            if (!B.male) { const da = (Math.abs(th) - 1.55) / .5, dy = (y - B.chin - B.h * .4) / (B.h * .22); r += .09 * Math.exp(-da * da - dy * dy); }
             const q = pos(th, y, r);
             if (prev) arc += Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]);
             prev = q;
-            const amp = o.wave * Math.min(1, Math.max(0, arc - .35) * 1.6), w = 6.28 * arc / o.lambda + ph;
+            const amp = o.wave * Math.min(1, Math.max(0, arc - .35) * 1.6) * (y > B.chin - .2 && Math.abs(th) < 1.9 ? (o.lambda < 1 && !o.coil ? .62 : .45) : 1), w = 6.28 * arc / o.lambda + ph;
             const dr = amp * (o.coil ? Math.cos(w) : .8 * Math.sin(w)), dt = amp * (o.coil ? Math.sin(w) : .7 * Math.sin(w + 1.2));
             path.push(pos(th + dt / Math.max(.3, r), y + (o.coil ? amp * .5 * Math.sin(w * .5) : 0), r + dr));
           };
           for (let k = 0; k <= na; k++) {
             const u = k / na, th = th0 + (thf - th0) * Math.pow(u, 1.15), t2 = Math.abs(th) / 1.5, phi = Math.max(ph0 * (1 - u), .74 * (1 - t2 * t2 * t2) * (1 - u * u * u));
-            const x = R[0] * Math.cos(phi) * Math.sin(th), z = R[2] * Math.cos(phi) * Math.cos(th), y = cy0 + R[1] * Math.sin(phi), grow = gap * Math.min(1, .35 + u);
-            const r = Math.hypot(x, z) + grow * Math.cos(phi);
-            last = r; push(th, y + grow * Math.sin(phi), r, u);
+            const d = headR(th, phi) + .012 + gap * Math.min(1, u * 1.3) * (.35 + .65 * Math.min(1, Math.abs(th) / 2)), r = d * Math.cos(phi);
+            last = r; push(th, cy0 + d * Math.sin(phi), r, u);
           }
           const stop = end + cut + (rnd() - .5) * .22, len = cy0 - stop, nh = Math.max(4, Math.ceil(len / o.step));
           for (let k = 1; k <= nh; k++) {
@@ -229,7 +240,9 @@ window.Body = (() => {
             const down = o.drop > .6 ? (rk < .5 ? (B.male ? .55 + rk * 1.8 : .4 + rk * 2.1) : 1.95 + (rk - .5) * 2.39) : Math.abs(thf) + (Math.PI - Math.abs(thf)) * .3, th = thf + sg * (down - Math.abs(thf)) * m2;
             const e = 1 / Math.hypot(Math.sin(th) / R[0], Math.cos(th) / R[2]);
             let r = e * (1 + o.flare * Math.min(1.5, low * (.5 + u))) + gap + jr * o.puff * low * .9 - o.tuck * Math.pow(u, 4) * 2;
-            if (y < B.chin + .25) r = Math.max(r, Math.min(B.rx * 1.85, bodyR(y, th) + .05 + gap * .8));
+            const near = Math.max(0, Math.min(1, (y - B.chin + .5) / .9));
+            if (near > 0 && Math.abs(th) < 2.2) r += (bodyR(y, th) + .025 + jr * .07 - r) * near * (rk < .5 ? .85 : .4);
+            if (y < B.chin + .25) r = Math.max(r, Math.min(B.rx * 1.85, bodyR(y, th) + .04 + gap * .8 * (1 - near)));
             r = last + (r - last) * (r > last ? .8 : .28); last = r;
             push(th, y, r, u);
           }
@@ -269,7 +282,7 @@ window.Body = (() => {
       }
     };
     const run = (count, o) => { for (let i = 0; i < count; i++) strand(o); };
-    const wavy = { wave: .13, lambda: .95, spread: .9, loose: .5, puff: .2, flare: .2, tuck: .12, width: .019, step: .09 };
+    const wavy = { wave: .14, lambda: .64, spread: .9, loose: .5, puff: .2, flare: .2, tuck: .12, width: .019, step: .065 };
     const straight = { wave: .006, lambda: 2, spread: 6.28, loose: 1, puff: .08, flare: .04, tuck: .07, width: .017, step: .16 };
     const curls = { wave: .10, lambda: .40, spread: 6.28, loose: 1.3, puff: .28, flare: .22, tuck: 0, width: .017, step: .05, coil: true };
     const SOLTO = {
@@ -303,7 +316,7 @@ window.Body = (() => {
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec3 p,n,c;uniform float a,s,asp,cy;varying vec3 N,C,Q,O;void main(){float k=cos(a),q=sin(a);mat3 r=mat3(k,0,-q,0,1,0,q,0,k);vec3 P=r*(p-vec3(0,cy,0));N=r*n;C=c;Q=p;O=n;gl_Position=vec4(P.x*s/asp,P.y*s,-P.z*.05,1);}"));
-    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, "\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform float m,sobr,sard,barba,risca;uniform vec3 skin,hair,topc,shortc,lipc;uniform vec3 eyec;uniform vec4 anc;varying vec3 N,C,Q,O;float hs(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*4375.85);}void main(){vec3 L=normalize(vec3(.45,.55,.75)),F=normalize(vec3(-.75,.2,.35)),H=normalize(L+vec3(0,0,1));if(C.z>3.5){if(C.x<.75)discard;gl_FragColor=vec4(hair*.3,1);return;}if(C.z>2.5){vec3 n=normalize(N);float r=length(C.xy);vec3 c=vec3(.87,.84,.82);float iris=1.-smoothstep(.43,.47,r);vec3 ic=eyec*(.75+.5*smoothstep(.1,.45,r));c=mix(c,ic,iris);c=mix(c,vec3(.03),1.-smoothstep(.17,.21,r));c*=.62+.38*clamp(dot(n,L),0.,1.)+.1;c*=1.-.3*smoothstep(.1,.6,C.y);c+=vec3(.8)*(1.-smoothstep(.05,.09,length(C.xy-vec2(.17,.17))));gl_FragColor=vec4(c,1);return;}if(C.z>1.5){vec3 T=normalize(N);float tl=dot(T,L),th=dot(T,normalize(H+vec3(0,(C.x-.5)*.3,0))),df=sqrt(max(0.,1.-tl*tl)),sp=pow(max(0.,1.-th*th),24.);vec3 c=hair*(.55+.75*C.x)*(.42+.62*df)+(hair*.8+vec3(.09,.075,.06))*sp*.55;gl_FragColor=vec4(c,1);return;}float sh=step(C.x,2.6)*step(mix(.435,.37,m),C.y)*step(C.y,.575),tp=(1.-m)*step(C.x,1.55)*step(.69,C.y)*step(C.y,.785);float cl=max(sh,tp),sk=1.-cl;vec3 K=mix(mix(skin,shortc,sh),topc,tp);vec3 n=normalize(N);if(C.z>.5){if(C.y+(hs(floor(Q*45.))-.5)*.022<0.)discard;K=mix(skin*.72,hair*(.62+.3*hs(floor(vec3(Q.x*55.,Q.y*9.,Q.z*55.)))),C.x*smoothstep(-.01,.07,C.y));K=mix(K,skin*.8,(1.-smoothstep(.006,.028,abs(Q.x-risca)))*.5*step(-5.,risca)*step(.5,normalize(O).z+normalize(O).y));sk=0.;}else{K*=1.+(hs(floor(Q*(cl>.5?38.:55.)))-.5)*(cl>.5?.09:.035);if(C.y>.855&&normalize(O).z>.15){float x=abs(Q.x),dx=x-anc.x,by=anc.y+.205-dx*dx*.7-abs(dx)*.02;float br=(1.-smoothstep(.014+.016*sobr,.034+.022*sobr,abs(Q.y-by)))*smoothstep(-.24,-.15,dx)*(1.-smoothstep(.17,.29,dx));K=mix(K,hair*.8,br*(.7+.25*hs(floor(Q*90.))));float lip=1.-smoothstep(.72,1.08,length(vec2(Q.x/(anc.z),(Q.y-anc.w)/.085)));K=mix(K,lipc,lip*.8);float sf=step(.80,hs(floor(Q*48.)))*sard*(1.-smoothstep(.6,1.,length(vec2(Q.x/.6,(Q.y-anc.y+.24)/.17))));K=mix(K,skin*vec3(.66,.50,.42),sf*.75);}}if(barba>.5&&C.z<.5){float x=abs(Q.x),h=hs(floor(Q*75.)),y=Q.y-anc.w+(h-.5)*.03,z=smoothstep(-.1,.2,normalize(O).z),low=smoothstep(-.035,.035,y+.37-max(0.,x-.18)*.85)*smoothstep(-.8,-.45,normalize(O).y);float bg=(1.-smoothstep(.2,.34,x))*(1.-smoothstep(.02,.055,abs(y-(.125-x*x*.6))));float gt=(1.-smoothstep(.2,.36,x))*(1.-smoothstep(-.15,-.07,y))*low;float jw=(1.-smoothstep(-.08,.05,y+.02-max(0.,x-.26)*.8))*low*(1.-smoothstep(.62,.8,x))*(1.-(1.-smoothstep(.2,.3,x))*smoothstep(-.14,-.07,y));float mk=barba<1.5?max(bg,jw):barba<2.5?bg:barba<3.5?max(bg,gt):max(bg,max(jw,gt));float dens=barba<1.5?.25+.4*step(.5,h):.7+.25*h;K=mix(K,hair*(.5+.6*h),mk*z*dens);}float nl=dot(n,L),wr=clamp((nl+.45)/1.45,0.,1.),f=max(dot(n,F),0.),rim=pow(1.-clamp(n.z,0.,1.),3.),hemi=.5+.5*n.y;vec3 light=mix(vec3(.34,.30,.30),vec3(.50,.50,.53),hemi)+vec3(.66,.63,.59)*wr+vec3(.10,.12,.15)*f;vec3 c=K*light;c+=sk*vec3(.06,.018,.01)*smoothstep(.0,.5,wr)*(1.-smoothstep(.5,1.,wr));c+=vec3(1.,.93,.86)*pow(max(dot(n,H),0.),mix(14.,28.,sk))*mix(.04,.11,sk)+rim*vec3(.10,.10,.12);gl_FragColor=vec4(c,1);}"));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, "\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform float m,sobr,sobrf,sard,barba,risca;uniform vec3 skin,hair,topc,shortc,lipc;uniform vec3 eyec;uniform vec4 anc;varying vec3 N,C,Q,O;float hs(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*4375.85);}void main(){vec3 L=normalize(vec3(.45,.55,.75)),F=normalize(vec3(-.75,.2,.35)),H=normalize(L+vec3(0,0,1));if(C.z>3.5){if(C.x<.75)discard;gl_FragColor=vec4(hair*.3,1);return;}if(C.z>2.5){vec3 n=normalize(N);float r=length(C.xy);vec3 c=vec3(.87,.84,.82);float iris=1.-smoothstep(.43,.47,r);vec3 ic=eyec*(.75+.5*smoothstep(.1,.45,r));c=mix(c,ic,iris);c=mix(c,vec3(.03),1.-smoothstep(.17,.21,r));c*=.62+.38*clamp(dot(n,L),0.,1.)+.1;c*=1.-.3*smoothstep(.1,.6,C.y);c+=vec3(.8)*(1.-smoothstep(.05,.09,length(C.xy-vec2(.17,.17))));gl_FragColor=vec4(c,1);return;}if(C.z>1.5){vec3 T=normalize(N);float tl=dot(T,L),th=dot(T,normalize(H+vec3(0,(C.x-.5)*.3,0))),df=sqrt(max(0.,1.-tl*tl)),sp=pow(max(0.,1.-th*th),24.);vec3 c=hair*(.55+.75*C.x)*(.42+.62*df)+(hair*.8+vec3(.09,.075,.06))*sp*.55;gl_FragColor=vec4(c,1);return;}float sh=step(C.x,2.6)*step(mix(.435,.37,m),C.y)*step(C.y,.575),tp=(1.-m)*step(C.x,1.55)*step(.69,C.y)*step(C.y,.785);float cl=max(sh,tp),sk=1.-cl;vec3 K=mix(mix(skin,shortc,sh),topc,tp);vec3 n=normalize(N);if(C.z>.5){if(C.y+(hs(floor(Q*45.))-.5)*.022<0.)discard;K=mix(skin*.93,hair*(.62+.3*hs(floor(vec3(Q.x*55.,Q.y*9.,Q.z*55.)))),C.x*smoothstep(0.,.13,C.y+(hs(floor(vec3(Q.x*70.,Q.y*12.,Q.z*70.)))-.5)*.05));K=mix(K,skin*.8,(1.-smoothstep(.006,.028,abs(Q.x-risca)))*.5*step(-5.,risca)*step(.5,normalize(O).z+normalize(O).y));sk=0.;}else{K*=1.+(hs(floor(Q*(cl>.5?38.:55.)))-.5)*(cl>.5?.09:.035);if(C.y>.855&&normalize(O).z>.15){float x=abs(Q.x),dx=x-anc.x,y0=anc.y+.205,by=sobrf<.5?y0-dx*dx*.7-abs(dx)*.02:sobrf<1.5?y0-.012:sobrf<2.5?y0+.032-(dx-.06)*(dx-.06)*2.1:sobrf<3.5?y0+.045-abs(dx-.08)*.42:sobrf<4.5?y0+.022-dx*dx*2.3:y0+dx*.24;float tp=1.-.45*smoothstep(0.,.27,dx),br=(1.-smoothstep((.014+.016*sobr)*tp,(.034+.022*sobr)*tp,abs(Q.y-by)))*smoothstep(-.24,-.15,dx)*(1.-smoothstep(.17,.29,dx));K=mix(K,hair*.8,br*(.7+.25*hs(floor(Q*90.))));float lip=1.-smoothstep(.72,1.08,length(vec2(Q.x/(anc.z),(Q.y-anc.w)/.085)));K=mix(K,lipc,lip*.8);float sf=step(.80,hs(floor(Q*48.)))*sard*(1.-smoothstep(.6,1.,length(vec2(Q.x/.6,(Q.y-anc.y+.24)/.17))));K=mix(K,skin*vec3(.66,.50,.42),sf*.75);}}if(barba>.5&&C.z<.5){float x=abs(Q.x),h=hs(floor(Q*75.)),y=Q.y-anc.w+(h-.5)*.03,z=smoothstep(-.1,.2,normalize(O).z),low=smoothstep(-.035,.035,y+.37-max(0.,x-.18)*.85)*smoothstep(-.8,-.45,normalize(O).y);float bg=(1.-smoothstep(.2,.34,x))*(1.-smoothstep(.02,.055,abs(y-(.125-x*x*.6))));float gt=(1.-smoothstep(.2,.36,x))*(1.-smoothstep(-.15,-.07,y))*low;float jw=(1.-smoothstep(-.08,.05,y+.02-max(0.,x-.26)*.8))*low*(1.-smoothstep(.62,.8,x))*(1.-(1.-smoothstep(.2,.3,x))*smoothstep(-.14,-.07,y));float mk=barba<1.5?max(bg,jw):barba<2.5?bg:barba<3.5?max(bg,gt):max(bg,max(jw,gt));float dens=barba<1.5?.25+.4*step(.5,h):.7+.25*h;K=mix(K,hair*(.5+.6*h),mk*z*dens);}float nl=dot(n,L),wr=clamp((nl+.45)/1.45,0.,1.),f=max(dot(n,F),0.),rim=pow(1.-clamp(n.z,0.,1.),3.),hemi=.5+.5*n.y;vec3 light=mix(vec3(.34,.30,.30),vec3(.50,.50,.53),hemi)+vec3(.66,.63,.59)*wr+vec3(.10,.12,.15)*f;vec3 c=K*light;c+=sk*vec3(.06,.018,.01)*smoothstep(.0,.5,wr)*(1.-smoothstep(.5,1.,wr));c+=vec3(1.,.93,.86)*pow(max(dot(n,H),0.),mix(14.,28.,sk))*mix(.04,.11,sk)+rim*vec3(.10,.10,.12);gl_FragColor=vec4(c,1);}"));
     gl.linkProgram(pr); gl.useProgram(pr); gl.enable(gl.DEPTH_TEST);
     const buf = {}, set = (name, data) => { buf[name] = buf[name] || gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf[name]); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); const l = gl.getAttribLocation(pr, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); };
     let isMale = 0, angle = .35, scale = .1, cy = 0, count = 0, last = null;
@@ -317,7 +330,7 @@ window.Body = (() => {
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(U("a"), angle); gl.uniform1f(U("s"), scale); gl.uniform1f(U("asp"), w / h); gl.uniform1f(U("cy"), cy); gl.uniform1f(U("m"), isMale);
-      gl.uniform4f(U("anc"), ...anc); gl.uniform1f(U("sobr"), Number(look.sobrE) || 0); gl.uniform1f(U("sard"), Number(look.sardas) || 0); gl.uniform1f(U("barba"), Number(look.barba) || 0); const st = look.cabelo, part = st === "h-social" ? chinY : /^(ondulado|liso|cacheado-longo)/.test(st) ? 0 : -9; gl.uniform1f(U("risca"), part);
+      gl.uniform4f(U("anc"), ...anc); gl.uniform1f(U("sobr"), Number(look.sobrE) || 0); gl.uniform1f(U("sobrf"), Number(look.sobrF) || 0); gl.uniform1f(U("sard"), Number(look.sardas) || 0); gl.uniform1f(U("barba"), Number(look.barba) || 0); const st = look.cabelo, part = st === "h-social" ? chinY : /^(ondulado|liso|cacheado-longo)/.test(st) ? 0 : -9; gl.uniform1f(U("risca"), part);
       const s = rgb(look.pele), lip = look.boca || hex([s[0] * .92, s[1] * .66, s[2] * .68]);
       for (const [u, k] of [["skin", "pele"], ["hair", "corCabelo"], ["topc", "top"], ["shortc", "short"], ["eyec", "olhos"]]) gl.uniform3f(U(u), ...rgb(look[k]));
       gl.uniform3f(U("lipc"), ...rgb(lip));
