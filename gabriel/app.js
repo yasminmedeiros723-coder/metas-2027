@@ -378,7 +378,7 @@
   /* ---------- boneco por medidas ---------- */
   const male = C.id === "gabriel";
   const PARTS = [["altura", "Altura (cm)", 130, 220, true], ["peso", "Peso (kg)", 30, 300, true], ["cintura", "Cintura (cm)", 45, 200], ["quadril", "Quadril (cm)", 60, 200],
-    ["busto", male ? "Peito (cm)" : "Busto (cm)", 60, 200], ["braco", "Braço (cm)", 18, 70], ["coxa", "Coxa (cm)", 30, 110]];
+    ["busto", male ? "Peito (cm)" : "Busto (cm)", 60, 200], ["braco", "Braço (cm)", 18, 70], ["coxa", "Coxa (cm)", 30, 110], ["panturrilha", "Panturrilha (cm)", 20, 75]];
   const measures = () => allEntries("medidas").reverse();
   let bodyView = null, bodyFirst = false, bodyKey = "", bodyFit = null;
   function bodyPanel() {
@@ -414,14 +414,26 @@
   /* ---------- personalização do boneco ---------- */
   const lookNow = () => data.boneco || {};
   const setLook = change => { if (ready()) save("boneco", { ...lookNow(), t: "boneco", ...change }); };
-  const HAIR = [["careca", "Careca"], ["raspado", "Raspado"], ["curto", "Curto"], ["cacheado", "Cacheado curto"], ["cacheado-longo", "Cacheado longo"], ["liso-medio", "Liso médio"], ["liso-longo", "Liso longo"], ["coque", "Coque"]];
+  const HAIR = [["careca", "Careca"], ["raspado", "Raspado"], ["curto", "Curto"], ["cacheado", "Cacheado curto"], ["cacheado-longo", "Cacheado longo"], ["ondulado-curto", "Ondulado curto"], ["ondulado-medio", "Ondulado médio"], ["ondulado-longo", "Ondulado longo"], ["liso-medio", "Liso médio"], ["liso-longo", "Liso longo"], ["coque", "Coque"]];
+  const HAIR_M = [["careca", "Careca"], ["raspado", "Raspado"], ["h-social", "Social com risca"], ["h-topete", "Topete"], ["h-tras", "Para trás"], ["h-franja", "Franja curta"], ["curto", "Curto"], ["cacheado", "Cacheado"], ["ondulado-curto", "Ondulado"], ["ondulado-medio", "Ondulado médio"], ["liso-medio", "Liso médio"], ["coque", "Coque"]];
+  const BEARD = [[0, "Sem barba"], [1, "Por fazer"], [2, "Bigode"], [3, "Cavanhaque"], [4, "Barba cheia"]];
   const COLORS = {
     pele: ["Cor da pele", ["#f1d0bb", "#e2b398", "#cca185", "#a9775a", "#80533c", "#52342a"]],
     corCabelo: ["Cor do cabelo", ["#141110", "#2b1d16", "#5a3a26", "#8a4a2a", "#c39a5f", "#8f8c89"]],
     top: ["Cor do top", ["#57595e", "#1d1d1f", "#f3f0ea", "#d8a7b1", "#7d9276", "#7c4a33"]],
-    short: [male ? "Cor do short" : "Cor do short", ["#57595e", "#1d1d1f", "#f3f0ea", "#d8a7b1", "#7d9276", "#2f4a6b"]]
+    short: ["Cor do short", ["#57595e", "#1d1d1f", "#f3f0ea", "#d8a7b1", "#7d9276", "#2f4a6b"]],
+    olhos: ["Cor dos olhos", ["#1f130c", "#4a2c1a", "#8a5a26", "#6b6a3a", "#4f7a55", "#4a6f95"]],
+    boca: ["Cor da boca (batom)", ["#b9766c", "#c4585a", "#a3303a", "#7c3b3a", "#d98a8f"]]
   };
-  let looker = null, crop = null;
+  const SHAPES = [["", "Padrão"], ["oval", "Oval"], ["round", "Redondo"], ["square", "Quadrado"], ["invertedtriangular", "Coração"], ["triangular", "Triangular"], ["diamond", "Diamante"]];
+  const FACE = {
+    Rosto: [["gordura", "Volume do rosto", "Fino", "Cheio"], ["macas", "Maçãs do rosto", "Suaves", "Marcadas"], ["queixoL", "Largura do queixo", "Fino", "Largo"], ["queixoA", "Altura do queixo", "Curto", "Longo"]],
+    Olhos: [["olhoT", "Tamanho", "Pequenos", "Grandes"], ["olhoA", "Abertura", "Estreitos", "Abertos"], ["olhoI", "Canto externo", "Caído", "Puxado"], ["olhoD", "Distância", "Juntos", "Afastados"]],
+    Sobrancelhas: [["sobrE", "Espessura", "Finas", "Grossas"], ["sobrA", "Posição", "Baixas", "Altas"]],
+    Nariz: [["narizL", "Largura", "Fino", "Largo"], ["narizC", "Comprimento", "Curto", "Longo"], ["narizP", "Ponta", "Para baixo", "Arrebitada"], ["narizD", "Dorso", "Reto", "Com curva"]],
+    Boca: [["bocaL", "Largura", "Pequena", "Larga"], ["labioS", "Lábio de cima", "Fino", "Cheio"], ["labioI", "Lábio de baixo", "Fino", "Cheio"]]
+  };
+  let looker = null, crop = null, facePart = "Rosto";
   function lookSheet() {
     if (!looker) {
       const canvas = el("canvas", { class: "mannequin", "aria-label": "Prévia do boneco. Arraste para girar." });
@@ -437,16 +449,29 @@
     }
     const swatches = k => h("field", el("label", null, COLORS[k][0]), h("swatches",
       COLORS[k][1].map(c => el("button", { type: "button", class: "swatch" + (look[k] === c ? " on" : ""), style: "background:" + c, "aria-label": COLORS[k][0] + " " + c, onclick: () => setLook({ [k]: c }) })),
-      el("input", { type: "color", value: look[k], "aria-label": "Outra cor", onchange: e => setLook({ [k]: e.target.value }) })));
+      el("input", { type: "color", value: look[k] || "#b9766c", "aria-label": "Outra cor", onchange: e => setLook({ [k]: e.target.value }) })));
     const file = (cam) => { const i = el("input", { type: "file", accept: "image/*", capture: cam ? "environment" : null, hidden: true, id: cam ? "face_cam" : "face_gal" }); i.addEventListener("change", () => { if (i.files[0]) startCrop(i.files[0]); i.value = ""; }); return i; };
     const gal = file(false), cam = file(true);
     return [el("h2", null, "Personalizar boneco"),
       h("stage", looker.v ? looker.canvas : el("p", { class: "hint" }, "Este aparelho não conseguiu abrir o 3D.")),
       h("actions", btn("pill" + (looker.head ? " on" : ""), () => { looker.head = true; renderSheet(); }, "Rosto"), btn("pill" + (looker.head ? "" : " on"), () => { looker.head = false; renderSheet(); }, "Corpo inteiro")),
-      crop ? crop.node : h("field", el("label", null, "Foto do seu rosto"),
+      crop ? crop.node : h("field", el("label", null, "Foto de referência"),
+        look.rosto ? el("img", { class: "ref", src: look.rosto, alt: "Sua foto de referência" }) : null,
         h("actions", btn("pill", () => gal.click(), "Galeria"), btn("pill", () => cam.click(), "Tirar foto"), look.rosto ? btn("link", () => setLook({ rosto: "" }), "Remover foto") : null), gal, cam,
-        el("p", { class: "hint" }, "Use uma foto de frente, com boa luz e cabelo afastado do rosto. A foto é aplicada sobre o boneco, então ele fica parecido, não idêntico. Ela fica guardada com os dados do app e entra no backup.")),
-      h("field", el("label", null, "Cabelo"), h("actions", HAIR.map(([k, label]) => btn("pill small" + (look.cabelo === k ? " on" : ""), () => setLook({ cabelo: k }), label)))),
+        el("p", { class: "hint" }, "A foto não é colada no boneco. Ela serve de comparação enquanto você ajusta os traços e define o tom de pele inicial.")),
+      h("field", el("label", null, "Traços"), h("actions", Object.keys(FACE).map(k => btn("pill small" + (facePart === k ? " on" : ""), () => { facePart = k; looker.head = true; renderSheet(); }, k)))),
+      facePart === "Rosto" ? h("field", el("label", null, "Formato"), h("actions", SHAPES.map(([k, label]) => btn("pill small" + (look.formato === k ? " on" : ""), () => setLook({ formato: k }), label)))) : null,
+      FACE[facePart].map(([k, label, less, more]) => {
+        const i = el("input", { type: "range", min: -1, max: 1, step: .1, value: look[k] || 0, "aria-label": label });
+        i.addEventListener("input", () => { if (looker.v) looker.v.look({ ...window.Body.DEF, ...lookNow(), [k]: Number(i.value) }); });
+        i.addEventListener("change", () => setLook({ [k]: Number(i.value) }));
+        return h("field", el("label", null, label), i, h("row", el("small", null, less), el("small", null, more)));
+      }),
+      facePart === "Olhos" ? swatches("olhos") : null,
+      facePart === "Boca" ? swatches("boca") : null,
+      facePart === "Rosto" ? h("actions", btn("pill small" + (look.sardas ? " on" : ""), () => setLook({ sardas: look.sardas ? 0 : 1 }), "Sardas")) : null,
+      h("field", el("label", null, "Cabelo"), h("actions", (male ? HAIR_M : HAIR).map(([k, label]) => btn("pill small" + (look.cabelo === k ? " on" : ""), () => setLook({ cabelo: k }), label)))),
+      male ? h("field", el("label", null, "Barba"), h("actions", BEARD.map(([k, label]) => btn("pill small" + ((look.barba || 0) === k ? " on" : ""), () => { looker.head = true; setLook({ barba: k }); }, label)))) : null,
       swatches("corCabelo"), swatches("pele"), male ? null : swatches("top"), swatches("short")];
   }
   /* tom de pele médio das bochechas, testa e nariz, para o corpo combinar com a foto */
@@ -465,7 +490,7 @@
       const paint = guide => {
         const s = 480 / Math.min(img.width, img.height) * zoom, w = img.width * s, ht = img.height * s;
         g.clearRect(0, 0, 480, 480); g.drawImage(img, (480 - w) / 2 + x, (480 - ht) / 2 + y, w, ht);
-        if (guide) { g.strokeStyle = "#fff"; g.lineWidth = 4; g.setLineDash([12, 8]); g.beginPath(); g.ellipse(240, 240, 200, 236, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); for (const [yy, t] of [[206, "olhos"], [346, "boca"]]) { g.beginPath(); g.moveTo(120, yy); g.lineTo(360, yy); g.stroke(); g.fillStyle = "#fff"; g.font = "700 22px sans-serif"; g.fillText(t, 368, yy + 7); } }
+        if (guide) { g.strokeStyle = "#fff"; g.lineWidth = 4; g.setLineDash([12, 8]); g.beginPath(); g.ellipse(240, 240, 200, 236, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
       };
       cv.addEventListener("pointerdown", e => { last = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
       cv.addEventListener("pointermove", e => { if (!last) return; const k = 480 / cv.clientWidth; x += (e.clientX - last[0]) * k; y += (e.clientY - last[1]) * k; last = [e.clientX, e.clientY]; paint(true); });
@@ -473,7 +498,7 @@
       const range = el("input", { type: "range", min: 1, max: 4, step: .05, value: zoom, "aria-label": "Zoom" });
       range.addEventListener("input", () => { zoom = Number(range.value); paint(true); });
       const done = () => { crop = null; URL.revokeObjectURL(url); };
-      crop = { node: h("field", el("label", null, "Encaixe o rosto no oval e alinhe olhos e boca nas linhas"), cv, range,
+      crop = { node: h("field", el("label", null, "Encaixe o rosto no oval"), cv, range,
         h("actions", btn("cta", () => { paint(false); const out = cv.toDataURL("image/jpeg", .9), pele = skinOf(g); done(); looker.head = true; setLook({ rosto: out, pele }); }, "Usar esta foto"), btn("link", () => { done(); renderSheet(); }, "Cancelar"))) };
       paint(true); renderSheet();
     };
@@ -739,7 +764,7 @@
     let k;
     if (sheet.kind === "menu") k = [el("h2", null, "O que vamos registrar?"), h("menu", Object.entries(C.logs).map(([t, L]) => editable("tile", "log-" + t, L.title, btn("menu-item", () => openSheet({ kind: "log", type: t }), art("log-" + t, L.art), el("strong", null, L.title)))))];
     else if (sheet.kind === "log") k = [editable("sheet-art", "log-" + sheet.type, C.logs[sheet.type].title, art("log-" + sheet.type, C.logs[sheet.type].art)), el("h2", null, C.logs[sheet.type].title), form(sheet.type), el("h3", null, "Histórico"), logList(sheet.type)];
-    else if (sheet.kind === "body") k = [el("h2", null, "Suas medidas"), el("p", { class: "hint" }, "Use uma fita métrica sem apertar: cintura na parte mais fina, quadril e " + (male ? "peito" : "busto") + " na parte mais larga, braço e coxa no meio do braço e no alto da coxa. Altura e peso são obrigatórios."), bodySheet().node];
+    else if (sheet.kind === "body") k = [el("h2", null, "Suas medidas"), el("p", { class: "hint" }, "Use uma fita métrica sem apertar: cintura na parte mais fina, quadril e " + (male ? "peito" : "busto") + " na parte mais larga, braço no meio, coxa no alto e panturrilha na parte mais grossa. Altura e peso são obrigatórios."), bodySheet().node];
     else if (sheet.kind === "costs") k = costSheet();
     else if (sheet.kind === "look") k = lookSheet();
     else if (sheet.kind === "goal") k = goalSheet(C.goals.find(g => g.id === sheet.id));
