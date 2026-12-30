@@ -1,11 +1,11 @@
 (function () {
   "use strict";
-  const C = window.CONFIG, LS = "metas2027:" + C.id, SEEN = LS + ":vistos";
+  const C = window.CONFIG, LS = "metas2027:" + C.id + (C.test ? ":teste" : ""), SEEN = LS + ":vistos";
   const $ = id => document.getElementById(id);
   let data = {}, mode = "carregando", col = null, dl = null, idb = null;
   let tab = "inicio", sheet = null, selDay = null, calMonth = null, cmp = {}, installEvt = null;
   const standalone = !window.claude;
-  const START = "2027-01-01", waiting = () => today() < START;
+  const START = C.start || "2027-01-01", waiting = () => today() < START;
 
   /* ---------- utilidades ---------- */
   function el(t, p, ...k) {
@@ -83,9 +83,9 @@
 
   async function boot() {
     render();
-    const done = () => { if (mode === "local" || mode === "idb") note(standalone ? "" : "Salvando só neste aparelho. Faça backup com frequência."); render(); celebrate(true); };
+    const done = () => { if (mode === "local" || mode === "idb") note(C.test ? "Cópia de teste. Os registros valem desde 01/12 para você experimentar e não vão para o app oficial." : standalone ? "" : "Salvando só neste aparelho. Faça backup com frequência."); render(); celebrate(true); };
     try {
-      if (!standalone) {
+      if (!standalone && !C.test) {
         const [db, user, d] = await Promise.all(["db", "user", "downloads"].map(n => window.claude.use(n)));
         dl = d;
         const id = user ? await user.id() : null;
@@ -138,6 +138,23 @@
     const first = [...set].sort()[0], span = Math.min(30, Math.round((day(today()) - day(first)) / 864e5) + 1);
     let n = 0; for (let i = 0; i < span; i++) if (set.has(add(today(), -i))) n++;
     return n / span;
+  }
+  const plan = k => data["p_" + k] || {};
+  const freq = k => plan(k).vezes || (C.habits.find(x => x.k === k) || {}).vezes || 7;
+  const weekStart = d => add(d, -((day(d).getDay() + 6) % 7));
+  const inWeek = (set, w) => { let n = 0; for (let i = 0; i < 7; i++) if (set.has(add(w, i))) n++; return n; };
+  /* meta diária: dias seguidos; meta semanal: semanas seguidas. A semana em curso não quebra a sequência. */
+  function habitStreak(k, set) {
+    const v = freq(k);
+    if (v >= 7) return { ...streak(set), weekly: false };
+    let w = weekStart(today()), cur = inWeek(set, w) >= v ? 1 : 0;
+    for (w = add(w, -7); inWeek(set, w) >= v; w = add(w, -7)) cur++;
+    let best = 0, run = 0, prev = null;
+    [...new Set([...set].map(weekStart))].sort().forEach(x => {
+      if (inWeek(set, x) < v) return;
+      run = prev && add(prev, 7) === x ? run + 1 : 1; best = Math.max(best, run); prev = x;
+    });
+    return { cur, best, weekly: true, week: inWeek(set, weekStart(today())), target: v };
   }
   const weighs = () => entries("peso").reverse();
   /* peso inicial informado à mão; sem ele, vale a primeira pesagem */
@@ -244,11 +261,15 @@
   }
 
   function habitRow(hb) {
-    const set = habitDays(hb.k), on = set.has(today()), s = streak(set);
-    return el("button", { type: "button", class: "habit" + (on ? " on" : ""), "aria-pressed": String(on), id: "hb_" + hb.k, disabled: waiting(), onclick: () => toggleHabit(hb.k, today()) },
-      h("habit-mark", on ? icon("check") : null),
-      h("habit-txt", el("strong", null, hb.label), el("small", null, s.cur ? s.cur + (s.cur === 1 ? " dia seguido" : " dias seguidos") : waiting() ? "Começa em 01/01" : "Toque para registrar")),
-      h("habit-flame", icon("flame"), el("b", null, s.cur)));
+    const set = habitDays(hb.k), on = set.has(today()), s = habitStreak(hb.k, set);
+    const status = waiting() ? "Começa em 01/01" : s.weekly ? s.week + " de " + s.target + " nesta semana" + (s.cur ? " · " + s.cur + (s.cur === 1 ? " semana seguida" : " semanas seguidas") : "")
+      : s.cur ? s.cur + (s.cur === 1 ? " dia seguido" : " dias seguidos") : "Toque para registrar";
+    return h("habit-wrap",
+      el("button", { type: "button", class: "habit" + (on ? " on" : ""), "aria-pressed": String(on), id: "hb_" + hb.k, disabled: waiting(), onclick: () => toggleHabit(hb.k, today()) },
+        h("habit-mark", on ? icon("check") : null),
+        h("habit-txt", el("strong", null, hb.label), el("small", null, status)),
+        h("habit-flame", icon("flame"), el("b", null, s.cur))),
+      el("button", { type: "button", class: "link plan-link", id: "pl_" + hb.k, onclick: () => openSheet({ kind: "plan", k: hb.k }) }, "Frequência: " + (freq(hb.k) === 7 ? "todos os dias" : freq(hb.k) + "x por semana")));
   }
 
   function rewards() { return C.rewards(api); }
@@ -270,6 +291,7 @@
         h("hero-txt", el("p", null, date.charAt(0).toUpperCase() + date.slice(1)), el("h1", null, hi + ", " + C.name), el("em", null, quote))),
       waiting() ? h("panel countdown", el("h3", null, countdown()), el("p", { class: "hint" }, "Tudo passa a contar em 01/01/2027. Até lá, vocês podem escolher capas, etapas e prazos.")) : null,
       h("year", ring(yearProgress(), 132, "de 2027"), C.homeStat(api, el, { habitDays, streak, goalInfo })),
+      reviewHome(),
       costPanel(),
       head("Metas em foco", "Toque na estrela de uma meta para trazê-la aqui."),
       prio.length ? h("focus", prio.map(g => goalCard(g, true))) : empty("Nenhuma meta em foco.", "Escolher metas", () => go("metas")),
@@ -317,7 +339,7 @@
         el("button", { type: "button", disabled: selDay > today() || selDay < START, class: "chip" + (sets[i].has(selDay) ? " on" : ""), "aria-pressed": String(sets[i].has(selDay)), onclick: () => toggleHabit(x.k, selDay) }, sets[i].has(selDay) ? icon("check") : icon("plus"), x.label)))),
       h("panel cal", h("cal-head", btn("iconbtn", () => move(-1), icon("left"), el("span", { class: "sr" }, "Mês anterior")), el("h3", null, monthName), btn("iconbtn", () => move(1), icon("right"), el("span", { class: "sr" }, "Próximo mês"))), h("grid", cells)),
       head("Consistência", "Últimos 30 dias, contando desde o primeiro registro."),
-      h("streaks", C.habits.map((x, i) => { const s = streak(sets[i]), c = consistency(sets[i]); return h("panel streak", ring(c || 0, 92, "feito"), h("", el("strong", null, x.label), el("p", null, "Sequência atual: " + s.cur), el("p", null, "Recorde: " + s.best), el("p", null, "Total de dias: " + sets[i].size))); })),
+      h("streaks", C.habits.map((x, i) => { const s = habitStreak(x.k, sets[i]), raw = consistency(sets[i]), c = raw == null ? raw : Math.min(1, raw * 7 / freq(x.k)); return h("panel streak", ring(c || 0, 92, "feito"), h("", el("strong", null, x.label), el("p", null, "Meta: " + (s.weekly ? s.target + "x por semana" : "todos os dias")), el("p", null, "Sequência atual: " + s.cur + (s.weekly ? " semana(s)" : " dia(s)")), el("p", null, "Recorde: " + s.best + (s.weekly ? " semana(s)" : " dia(s)")), el("p", null, "Total de dias: " + sets[i].size))); })),
       head("Histórico"), history()
     ];
   }
@@ -438,7 +460,7 @@
     f.msg.textContent = "";
   }
 
-  const viewEvo = () => [head("Sua evolução"), bodyPanel(), C.evolution({ el, h, head, entries, compare, periods, weightChart, weekly, miniWeek, habitDays, empty, openLog: t => openSheet({ kind: "log", type: t }), br }),
+  const viewEvo = () => [head("Sua evolução"), reviewSection(), bodyPanel(), C.evolution({ el, h, head, entries, compare, periods, weightChart, weekly, miniWeek, habitDays, empty, openLog: t => openSheet({ kind: "log", type: t }), br }),
     head("Linha do tempo de conquistas"), timeline()];
 
   function viewGoals() {
@@ -587,6 +609,70 @@
     })), !all && list.length > 10 ? btn("pill wide", () => { sheet.all = true; renderSheet(); }, "Ver todos (" + list.length + ")") : null];
   }
 
+  let planForm = null;
+  function fillPlan(k) {
+    const msg = el("p", { class: "msg", role: "status" });
+    const vezes = el("select", { id: "pl_vezes" }, [7, 6, 5, 4, 3, 2, 1].map(n => el("option", { value: n }, n === 7 ? "Todos os dias" : n + "x por semana")));
+    vezes.value = String(freq(k));
+    const node = el("form", { novalidate: true }, h("field", el("label", { for: "pl_vezes" }, "Quantas vezes"), vezes), el("button", { type: "submit", class: "cta" }, "Salvar frequência"), msg);
+    node.addEventListener("submit", ev => {
+      ev.preventDefault(); if (!ready()) return;
+      write("p_" + k, { t: "plano", vezes: Number(vezes.value) }).then(closeSheet).catch(() => {});
+    });
+    planForm = node;
+  }
+  /* ---------- revisão mensal ---------- */
+  const shiftMonth = (m, n) => { const d = day(m + "-01"); d.setMonth(d.getMonth() + n); return iso(d).slice(0, 7); };
+  const monthName = m => day(m + "-01").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const review = m => data["rev_" + m];
+  function dueReview() {
+    const t = today(), m = t.slice(0, 7), d = +t.slice(8), len = new Date(+t.slice(0, 4), +t.slice(5, 7), 0).getDate();
+    const due = d >= len - 3 ? m : d <= 7 ? shiftMonth(m, -1) : null;
+    return due && due >= START.slice(0, 7) && !review(due) ? due : null;
+  }
+  function monthSummary(m) {
+    const items = C.habits.map(x => [x.label, [...habitDays(x.k)].filter(d => d.startsWith(m)).length, "dia(s)"]);
+    Object.entries(C.logs).forEach(([t, L]) => { const n = entries(t).filter(e => e.date.startsWith(m)).length; if (n) items.push([L.title, n, "registro(s)"]); });
+    return el("ul", { class: "measures summary" }, items.map(([label, n, unit]) => el("li", null, el("span", null, label), el("b", null, n), el("small", null, unit))));
+  }
+  let revForm = null;
+  function fillReview(m) {
+    const r = review(m) || {}, msg = el("p", { class: "msg", role: "status" });
+    const area = (id, v) => { const a = el("textarea", { id, rows: 3, maxlength: 600 }); a.value = v || ""; return a; };
+    const consegui = area("rv_ok", r.consegui), travou = area("rv_tr", r.travou), foco = area("rv_foco", r.foco);
+    const goals = C.goals.filter(g => goalInfo(g).prio || (r.metas && r.metas[g.id]));
+    const picks = goals.map(g => {
+      const s = el("select", { id: "rv_" + g.id }, ["Continua", "Ajustar", "Pausar"].map(o => el("option", null, o)));
+      s.value = (r.metas && r.metas[g.id]) || "Continua";
+      return [g.id, s, h("field", el("label", { for: s.id }, g.title), s)];
+    });
+    const node = el("form", { novalidate: true },
+      h("field", el("label", { for: "rv_ok" }, "O que consegui"), consegui),
+      h("field", el("label", { for: "rv_tr" }, "O que travou e por quê"), travou),
+      picks.length ? [el("h3", null, "Essas metas ainda fazem sentido?"), picks.map(p => p[2])] : null,
+      h("field", el("label", { for: "rv_foco" }, "Foco do próximo mês"), foco),
+      el("button", { type: "submit", class: "cta" }, "Salvar revisão"), msg);
+    node.addEventListener("submit", ev => {
+      ev.preventDefault(); if (!ready()) return;
+      const doc = { t: "revisao", date: today(), consegui: consegui.value.trim(), travou: travou.value.trim(), foco: foco.value.trim(), metas: Object.fromEntries(picks.map(p => [p[0], p[1].value])) };
+      if (!doc.consegui && !doc.travou && !doc.foco) { msg.textContent = "Escreva pelo menos uma resposta."; return; }
+      write("rev_" + m, doc).then(closeSheet).catch(() => {});
+    });
+    revForm = node;
+  }
+  function reviewHome() {
+    const due = dueReview(), m = today().slice(0, 7), last = review(shiftMonth(m, -1));
+    return [due ? h("panel", el("h3", null, "Revisão de " + monthName(due)), el("p", { class: "hint" }, "Reserve alguns minutos para olhar o mês e escolher o próximo foco."), btn("cta", () => openSheet({ kind: "review", m: due }), "Fazer revisão")) : null,
+      last && last.foco ? h("panel", el("h3", null, "Foco deste mês"), el("p", null, last.foco)) : null];
+  }
+  function reviewSection() {
+    const m = today().slice(0, 7), done = Object.keys(data).filter(k => k.startsWith("rev_")).map(k => k.slice(4)).sort().reverse();
+    return [head("Revisão mensal"), btn("pill wide", () => openSheet({ kind: "review", m: waiting() ? START.slice(0, 7) : m }), review(m) ? "Editar a revisão deste mês" : "Revisar este mês"),
+      done.length ? el("ul", { class: "log" }, done.map(x => { const r = review(x); return el("li", null, el("div", null, el("strong", null, monthName(x)),
+        r.consegui ? el("p", null, "Consegui: " + r.consegui) : null, r.travou ? el("p", null, "Travou: " + r.travou) : null, r.foco ? el("p", null, "Próximo foco: " + r.foco) : null,
+        btn("link", () => openSheet({ kind: "review", m: x }), "Editar"))); })) : null];
+  }
+
   const stepForms = {};
   function goalSheet(g) {
     const i = goalInfo(g);
@@ -659,7 +745,7 @@
         : el("p", { class: "hint" }, standalone ? "No Chrome, abra o menu de três pontos e toque em Instalar app ou Adicionar à tela inicial. Se já instalou, está tudo certo." : "Nesta versão dentro do Claude, use o menu do Chrome e Adicionar à tela inicial. A instalação completa é da versão PWA.")];
   }
 
-  function openSheet(s) { if (s.kind === "body") fillBody(); sheet = s; renderSheet(); $("sheet").hidden = false; $("sheet-box").scrollTop = 0; document.body.classList.add("locked"); $("close").focus(); }
+  function openSheet(s) { if (s.kind === "body") fillBody(); if (s.kind === "plan") fillPlan(s.k); if (s.kind === "review") fillReview(s.m); sheet = s; renderSheet(); $("sheet").hidden = false; $("sheet-box").scrollTop = 0; document.body.classList.add("locked"); $("close").focus(); }
   function closeSheet() { sheet = null; $("sheet").hidden = true; document.body.classList.remove("locked"); }
   function renderSheet() {
     if (!sheet) return;
@@ -669,6 +755,8 @@
     else if (sheet.kind === "log") k = [editable("sheet-art", "log-" + sheet.type, C.logs[sheet.type].title, art("log-" + sheet.type, C.logs[sheet.type].art)), el("h2", null, C.logs[sheet.type].title), form(sheet.type), el("h3", null, "Histórico"), logList(sheet.type)];
     else if (sheet.kind === "body") k = [el("h2", null, "Suas medidas"), el("p", { class: "hint" }, "Use uma fita métrica sem apertar: cintura na parte mais fina, quadril e " + (male ? "peito" : "busto") + " na parte mais larga, braço e coxa no meio do braço e no alto da coxa. Altura e peso são obrigatórios."), bodySheet().node];
     else if (sheet.kind === "costs") k = costSheet();
+    else if (sheet.kind === "plan") k = [el("h2", null, C.habits.find(x => x.k === sheet.k).label), el("p", { class: "hint" }, "Escolha quantas vezes por semana. Se mudar, a sequência é recalculada."), planForm];
+    else if (sheet.kind === "review") k = [el("h2", null, "Revisão de " + monthName(sheet.m)), monthSummary(sheet.m), revForm];
     else if (sheet.kind === "goal") k = goalSheet(C.goals.find(g => g.id === sheet.id));
     else k = settingsSheet();
     $("sheet-body").replaceChildren(...k.flat(3).filter(Boolean));
