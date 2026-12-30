@@ -124,12 +124,20 @@ window.Body = (() => {
     M.cloth = () => { const col = new Float32Array(t.length * 3); for (let n = 0; n < t.length; n++) { col[n * 3] = Math.abs(v[t[n] * 3]); col[n * 3 + 1] = (v[t[n] * 3 + 1] - lo) / (hi - lo); } return col; };
   }
   /* ---------- feições ---------- */
-  const FEAT = ["gordura", "queixoL", "queixoA", "macas", "olhoT", "olhoD", "olhoA", "olhoI", "sobrA", "narizL", "narizC", "narizP", "narizD", "bocaL", "labioS", "labioI"];
+  const FEAT = ["gordura", "queixoL", "queixoA", "macas", "olhoT", "olhoD", "olhoA", "olhoI", "sobrA", "narizL", "narizC", "narizP", "narizD", "bocaL", "labioS", "labioI", "cabecaL", "cabecaA"];
+  /* 0 nos dois controles = levemente oval */
+  const headShape = l => { const c = k => Math.max(-1, Math.min(1, Number(l[k]) || 0)); return [.035 - .065 * c("cabecaL"), .032 + .05 * c("cabecaA")]; };
   function features(base, l) {
     const v = base.slice();
     const add = (name, k) => { const m = M.morphs[name]; if (!m || !k) return; const [ix, d] = m; for (let n = 0; n < ix.length; n++) for (let c = 0; c < 3; c++) v[ix[n] * 3 + c] += k * d[n * 3 + c] / 1000; };
     if (l.formato) add("forma_" + l.formato, .85);
     for (const k of FEAT) { const t = Math.max(-1, Math.min(1, Number(l[k]) || 0)); add(k + (t > 0 ? "+" : "-"), Math.abs(t)); }
+    /* formato da cabeça: deforma por igual pele, olhos, cílios e articulações, sem mexer no pescoço */
+    const [lo, hi] = extent(base), h = hi - lo, [fina, longa] = headShape(l);
+    for (let i = 0; i < v.length; i += 3) {
+      const t = Math.max(0, Math.min(1, (v[i + 1] - (lo + .85 * h)) / (.03 * h))), w = t * t * (3 - 2 * t);
+      if (w && Math.abs(v[i]) < .12 * h) { v[i] *= 1 - fina * w; v[i + 1] += (v[i + 1] - (lo + .925 * h)) * longa * w; }
+    }
     return v;
   }
   /* ---------- aparência: cabelo gerado a partir da própria cabeça ---------- */
@@ -429,7 +437,7 @@ window.Body = (() => {
       const jt = k => joint(verts, k), eye = jt("l-eye"), mouth = jt("mouth");
       chinY = B.rx * .48;
       /* altura dos lábios calibrada na malha base */
-      anc = [Math.abs(eye[0]), eye[1], .25 * (1 + .18 * (Number(look.bocaL) || 0)), mouth[1] - (male ? .503 : .354)];
+      anc = [Math.abs(eye[0]), eye[1], .25 * (1 + .18 * (Number(look.bocaL) || 0)), mouth[1] - (male ? .4703 : .3307) * (1 + headShape(look)[1])];
       if (head) { cy = B.chin + B.h * .25; scale = .8 / B.h; } else { cy = (lo + hi) / 2 + .15; scale = 1.84 / (hi - lo) * Math.min(1, height / maxHeight); }
       set("p", P); set("n", N); set("c", Col); isMale = male ? 1 : 0; draw();
     }

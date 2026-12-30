@@ -428,7 +428,7 @@
   };
   const SHAPES = [["", "Padrão"], ["oval", "Oval"], ["round", "Redondo"], ["square", "Quadrado"], ["invertedtriangular", "Coração"], ["triangular", "Triangular"], ["diamond", "Diamante"]];
   const FACE = {
-    Rosto: [["gordura", "Volume do rosto", "Fino", "Cheio"], ["macas", "Maçãs do rosto", "Suaves", "Marcadas"], ["queixoL", "Largura do queixo", "Fino", "Largo"], ["queixoA", "Altura do queixo", "Curto", "Longo"]],
+    Rosto: [["cabecaL", "Largura da cabeça", "Estreita", "Larga"], ["cabecaA", "Comprimento da cabeça", "Curta", "Longa"], ["gordura", "Volume do rosto", "Fino", "Cheio"], ["macas", "Maçãs do rosto", "Suaves", "Marcadas"], ["queixoL", "Largura do queixo", "Fino", "Largo"], ["queixoA", "Altura do queixo", "Curto", "Longo"]],
     Olhos: [["olhoT", "Tamanho", "Pequenos", "Grandes"], ["olhoA", "Abertura", "Estreitos", "Abertos"], ["olhoI", "Canto externo", "Caído", "Puxado"], ["olhoD", "Distância", "Juntos", "Afastados"]],
     Sobrancelhas: [["sobrE", "Espessura", "Finas", "Grossas"], ["sobrA", "Posição", "Baixas", "Altas"]],
     Nariz: [["narizL", "Largura", "Fino", "Largo"], ["narizC", "Comprimento", "Curto", "Longo"], ["narizP", "Ponta", "Para baixo", "Arrebitada"], ["narizD", "Dorso", "Reto", "Com curva"]],
