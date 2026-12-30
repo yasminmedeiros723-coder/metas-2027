@@ -1,6 +1,6 @@
 /* Manequim 3D por medidas. Malha e variações: MakeHuman (assets CC0). */
 window.Body = (() => {
-  const KEYS = ["cintura", "quadril", "busto", "braco", "coxa", "panturrilha"];
+  const KEYS = ["cintura", "quadril", "busto", "braco", "coxa", "panturrilha", "sob", "umbigo"];
   const dec = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
   let M = null;
   function init() {
@@ -9,15 +9,41 @@ window.Body = (() => {
     const morphs = {};
     for (const [k, [i, d]] of Object.entries(D.morphs)) morphs[k] = [dec(i, Uint16Array), dec(d, Int16Array)];
     M = { n: D.n, base, morphs, tris: dec(D.tris, Uint16Array), olho: dec(D.olho, Uint16Array), cilio: dec(D.cilio, Uint16Array), joints: D.joints, male: null, marks: null };
-    findMarks(); paint();
+    findMarks(); navel(); paint();
     return M;
   }
-  function shape(p) {
+  /* barriga e flancos: volume extra na altura e no lado certos; seios: caimento do MakeHuman */
+  function corpo(v, l) {
+    const male = window.BODY_DATA.sex === "male", b = M.base, [lo, hi] = extent(b);
+    const belly = Number(l.barriga) || 0, flank = Number(l.flancos) || 0, sag = male ? 0 : Number(l.caido) || 0;
+    if (sag) { const [ix, d] = M.morphs["caido+"]; for (let n = 0; n < ix.length; n++) for (let c = 0; c < 3; c++) v[ix[n] * 3 + c] += sag * d[n * 3 + c] / 1000; }
+    if (!belly && !flank) return v;
+    const g = (a, c, s) => Math.exp(-(((a - c) / s) ** 2));
+    for (let i = 0; i < M.n; i++) {
+      const x = b[i * 3], y = (b[i * 3 + 1] - lo) / (hi - lo), z = b[i * 3 + 2];
+      if (y < .48 || y > .70 || Math.abs(x) > 1.9) continue;
+      if (belly && z > 0) { const w = belly * g(y, male ? .595 : .578, .034) * g(x, 0, .95) * Math.min(1, z / .7); v[i * 3 + 2] += .42 * w; v[i * 3 + 1] -= .07 * w; }
+      if (flank) { const side = Math.min(1, Math.abs(x) / 1.1), w = flank * g(y, .598, .027) * side * side * (z < .5 ? 1 : .5); v[i * 3] += Math.sign(x) * .30 * w; v[i * 3 + 2] -= .07 * w; }
+    }
+    return v;
+  }
+  /* a malha não traz ajuste para a altura do umbigo: cria um, alargando o tronco só nessa faixa */
+  function navel() {
+    const b = M.base, [lo, hi] = extent(b), y0 = b[M.marks.umbigo * 3 + 1], sig = .028 * (hi - lo), ix = [], up = [], down = [];
+    for (let i = 0; i < M.n; i++) {
+      const x = b[i * 3], dy = (b[i * 3 + 1] - y0) / sig, z = b[i * 3 + 2];
+      if (Math.abs(dy) > 2.2 || Math.abs(x) > 1.9) continue;
+      const w = .22 * Math.exp(-dy * dy), d = [x * w, 0, (z - .1) * w].map(a => Math.round(a * 1000));
+      ix.push(i); up.push(...d); down.push(...d.map(a => -a));
+    }
+    M.morphs["umbigo+"] = [ix, up]; M.morphs["umbigo-"] = [ix, down];
+  }
+  function shape(p, l) {
     const v = M.base.slice();
     const add = (name, k) => { if (!k) return; const [ix, d] = M.morphs[name]; for (let n = 0; n < ix.length; n++) { const i = ix[n] * 3; v[i] += k * d[n * 3] / 1000; v[i + 1] += k * d[n * 3 + 1] / 1000; v[i + 2] += k * d[n * 3 + 2] / 1000; } };
     if (p.w > 0) add("wmax", p.w); else add("wmin", -p.w);
     for (const k of KEYS) { const t = p[k] || 0; if (t > 0) add(k + "+", t); else add(k + "-", -t); }
-    return v;
+    return l ? corpo(v, l) : v;
   }
   function extent(v) { let lo = 1e9, hi = -1e9; const t = M.tris; for (let n = 0; n < t.length; n++) { const y = v[t[n] * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; } return [lo, hi]; }
   /* corta a malha por um plano e devolve os contornos separados */
@@ -73,21 +99,21 @@ window.Body = (() => {
       for (let f = from; f <= to + 1e-9; f += .01) { const y = lo + f * (hi - lo), c = pick(slice(v, [0, y, 0], [0, 1, 0])); if (!c) continue; const p = tape(c.c, [0, 1, 0]) * sign; if (best === null || p > best) { best = p; by = y; } }
       return marker(by);
     };
-    M.marks = { cintura: search(.60, .68, torso, -1), quadril: search(.49, .55, torso, 1), busto: male ? search(.69, .72, torso, 1) : search(.70, .75, torso, 1), coxa: marker(lo + .42 * (hi - lo)), panturrilha: search(.17, .25, leg, 1) };
+    M.marks = { cintura: search(.60, .68, torso, -1), quadril: search(.49, .55, torso, 1), busto: male ? search(.69, .72, torso, 1) : search(.70, .75, torso, 1), coxa: marker(lo + .42 * (hi - lo)), panturrilha: search(.17, .25, leg, 1), sob: marker(lo + (male ? .665 : .688) * (hi - lo)), umbigo: marker(lo + .598 * (hi - lo)) };
   }
   /* ajusta o manequim: peso e altura dão a forma geral, cada medida refina a sua região */
-  function fit(m, male) {
+  function fit(m, male, l) {
     init();
     const h = m.altura, bmi = m.peso ? m.peso / (h / 100) ** 2 : 22;
     const p = { w: Math.max(-1, Math.min(1.4, bmi < 22 ? (bmi - 22) / 5 : (bmi - 22) / 11)) };
     const cm = (v, k) => { const [lo, hi] = extent(v); return circ(v, k) * h / (hi - lo); };
     const given = KEYS.filter(k => m[k] > 0);
     for (let round = 0; round < 3; round++) for (const k of given) {
-      const now = cm(shape(p), k), t = p[k] || 0, probe = t + (m[k] > now ? .5 : -.5), then = cm(shape({ ...p, [k]: probe }), k);
+      const now = cm(shape(p, l), k), t = p[k] || 0, probe = t + (m[k] > now ? .5 : -.5), then = cm(shape({ ...p, [k]: probe }, l), k);
       if (Math.abs(then - now) < .05) continue;
       p[k] = Math.max(-2.5, Math.min(2.5, t + (m[k] - now) * (probe - t) / (then - now)));
     }
-    const verts = shape(p), got = {};
+    const verts = shape(p, l), got = {};
     given.forEach(k => got[k] = cm(verts, k));
     return { verts, got };
   }
@@ -107,7 +133,7 @@ window.Body = (() => {
     return v;
   }
   /* ---------- aparência: cabelo gerado a partir da própria cabeça ---------- */
-  const DEF = { pele: "#cca185", corCabelo: "#2b1d16", cabelo: "curto", top: "#57595e", short: "#57595e", olhos: "#4a2c1a", boca: "", barba: 0, sobrF: 0, piercing: 0, formato: "", sobrE: 0, sardas: 0 };
+  const DEF = { pele: "#cca185", corCabelo: "#2b1d16", cabelo: "curto", top: "#57595e", short: "#57595e", olhos: "#4a2c1a", boca: "", barba: 0, sobrF: 0, barriga: 0, flancos: 0, caido: 0, piercing: 0, formato: "", sobrE: 0, sardas: 0 };
   function headBox(v) {
     const [lo, hi] = extent(v), chin = lo + .868 * (hi - lo);
     let x = 0, z0 = 1e9, z1 = -1e9;
@@ -316,7 +342,7 @@ window.Body = (() => {
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec3 p,n,c;uniform float a,s,asp,cy;varying vec3 N,C,Q,O;void main(){float k=cos(a),q=sin(a);mat3 r=mat3(k,0,-q,0,1,0,q,0,k);vec3 P=r*(p-vec3(0,cy,0));N=r*n;C=c;Q=p;O=n;gl_Position=vec4(P.x*s/asp,P.y*s,-P.z*.05,1);}"));
-    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, "\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform float m,sobr,sobrf,sard,barba,risca;uniform vec3 skin,hair,topc,shortc,lipc;uniform vec3 eyec;uniform vec4 anc;varying vec3 N,C,Q,O;float hs(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*4375.85);}void main(){vec3 L=normalize(vec3(.45,.55,.75)),F=normalize(vec3(-.75,.2,.35)),H=normalize(L+vec3(0,0,1));if(C.z>4.5){vec3 n=normalize(N);float d=max(dot(n,L),0.);vec3 c=vec3(.30,.31,.34)+vec3(.45)*d+vec3(.9)*pow(max(dot(n,H),0.),18.);gl_FragColor=vec4(c,1);return;}if(C.z>3.5){if(C.x<.75)discard;gl_FragColor=vec4(hair*.3,1);return;}if(C.z>2.5){vec3 n=normalize(N);float r=length(C.xy);vec3 c=vec3(.87,.84,.82);float iris=1.-smoothstep(.43,.47,r);vec3 ic=eyec*(.75+.5*smoothstep(.1,.45,r));c=mix(c,ic,iris);c=mix(c,vec3(.03),1.-smoothstep(.17,.21,r));c*=.62+.38*clamp(dot(n,L),0.,1.)+.1;c*=1.-.3*smoothstep(.1,.6,C.y);c+=vec3(.8)*(1.-smoothstep(.05,.09,length(C.xy-vec2(.17,.17))));gl_FragColor=vec4(c,1);return;}if(C.z>1.5){vec3 T=normalize(N);float tl=dot(T,L),th=dot(T,normalize(H+vec3(0,(C.x-.5)*.3,0))),df=sqrt(max(0.,1.-tl*tl)),sp=pow(max(0.,1.-th*th),24.);vec3 c=hair*(.55+.75*C.x)*(.42+.62*df)+(hair*.8+vec3(.09,.075,.06))*sp*.55;gl_FragColor=vec4(c,1);return;}float sh=step(C.x,2.6)*step(mix(.435,.37,m),C.y)*step(C.y,.575),tp=(1.-m)*step(C.x,1.55)*step(.69,C.y)*step(C.y,.785);float cl=max(sh,tp),sk=1.-cl;vec3 K=mix(mix(skin,shortc,sh),topc,tp);vec3 n=normalize(N);if(C.z>.5){if(C.y+(hs(floor(Q*45.))-.5)*.022<0.)discard;K=mix(skin*.93,hair*(.62+.3*hs(floor(vec3(Q.x*55.,Q.y*9.,Q.z*55.)))),C.x*smoothstep(0.,.13,C.y+(hs(floor(vec3(Q.x*70.,Q.y*12.,Q.z*70.)))-.5)*.05));K=mix(K,skin*.8,(1.-smoothstep(.006,.028,abs(Q.x-risca)))*.5*step(-5.,risca)*step(.5,normalize(O).z+normalize(O).y));sk=0.;}else{K*=1.+(hs(floor(Q*(cl>.5?38.:55.)))-.5)*(cl>.5?.09:.035);if(C.y>.855&&normalize(O).z>.15){float x=abs(Q.x),dx=x-anc.x,y0=anc.y+.205,by=sobrf<.5?y0-dx*dx*.7-abs(dx)*.02:sobrf<1.5?y0-.012:sobrf<2.5?y0+.032-(dx-.06)*(dx-.06)*2.1:sobrf<3.5?y0+.045-abs(dx-.08)*.42:sobrf<4.5?y0+.022-dx*dx*2.3:y0+dx*.24;float tp=1.-.45*smoothstep(0.,.27,dx),br=(1.-smoothstep((.014+.016*sobr)*tp,(.034+.022*sobr)*tp,abs(Q.y-by)))*smoothstep(-.24,-.15,dx)*(1.-smoothstep(.17,.29,dx));K=mix(K,hair*.8,br*(.7+.25*hs(floor(Q*90.))));float lip=1.-smoothstep(.72,1.08,length(vec2(Q.x/(anc.z),(Q.y-anc.w)/.085)));K=mix(K,lipc,lip*.8);float sf=step(.80,hs(floor(Q*48.)))*sard*(1.-smoothstep(.6,1.,length(vec2(Q.x/.6,(Q.y-anc.y+.24)/.17))));K=mix(K,skin*vec3(.66,.50,.42),sf*.75);}}if(barba>.5&&C.z<.5){float x=abs(Q.x),h=hs(floor(Q*75.)),y=Q.y-anc.w+(h-.5)*.03,z=smoothstep(-.1,.2,normalize(O).z),low=smoothstep(-.035,.035,y+.37-max(0.,x-.18)*.85)*smoothstep(-.8,-.45,normalize(O).y);float bg=(1.-smoothstep(.2,.34,x))*(1.-smoothstep(.02,.055,abs(y-(.125-x*x*.6))));float gt=(1.-smoothstep(.2,.36,x))*(1.-smoothstep(-.15,-.07,y))*low;float jw=(1.-smoothstep(-.08,.05,y+.02-max(0.,x-.26)*.8))*low*(1.-smoothstep(.62,.8,x))*(1.-(1.-smoothstep(.2,.3,x))*smoothstep(-.14,-.07,y));float mk=barba<1.5?max(bg,jw):barba<2.5?bg:barba<3.5?max(bg,gt):max(bg,max(jw,gt));float dens=barba<1.5?.25+.4*step(.5,h):.7+.25*h;K=mix(K,hair*(.5+.6*h),mk*z*dens);}float nl=dot(n,L),wr=clamp((nl+.45)/1.45,0.,1.),f=max(dot(n,F),0.),rim=pow(1.-clamp(n.z,0.,1.),3.),hemi=.5+.5*n.y;vec3 light=mix(vec3(.34,.30,.30),vec3(.50,.50,.53),hemi)+vec3(.66,.63,.59)*wr+vec3(.10,.12,.15)*f;vec3 c=K*light;c+=sk*vec3(.06,.018,.01)*smoothstep(.0,.5,wr)*(1.-smoothstep(.5,1.,wr));c+=vec3(1.,.93,.86)*pow(max(dot(n,H),0.),mix(14.,28.,sk))*mix(.04,.11,sk)+rim*vec3(.10,.10,.12);gl_FragColor=vec4(c,1);}"));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, "\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform float m,sobr,sobrf,sard,barba,risca;uniform vec3 skin,hair,topc,shortc,lipc;uniform vec3 eyec;uniform vec4 anc;varying vec3 N,C,Q,O;float hs(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*4375.85);}void main(){vec3 L=normalize(vec3(.45,.55,.75)),F=normalize(vec3(-.75,.2,.35)),H=normalize(L+vec3(0,0,1));if(C.z>4.5){vec3 n=normalize(N);float d=max(dot(n,L),0.);vec3 c=vec3(.30,.31,.34)+vec3(.45)*d+vec3(.9)*pow(max(dot(n,H),0.),18.);gl_FragColor=vec4(c,1);return;}if(C.z>3.5){if(C.x<.75||(m>.5&&fract(Q.x*90.)>.45))discard;gl_FragColor=vec4(mix(hair*.3,skin*.5,m*.7),1);return;}if(C.z>2.5){vec3 n=normalize(N);float r=length(C.xy);vec3 c=vec3(.87,.84,.82);float iris=1.-smoothstep(.43,.47,r);vec3 ic=eyec*(.75+.5*smoothstep(.1,.45,r));c=mix(c,ic,iris);c=mix(c,vec3(.03),1.-smoothstep(.17,.21,r));c*=.62+.38*clamp(dot(n,L),0.,1.)+.1;c*=1.-.3*smoothstep(.1,.6,C.y);c+=vec3(.8)*(1.-smoothstep(.05,.09,length(C.xy-vec2(.17,.17))));gl_FragColor=vec4(c,1);return;}if(C.z>1.5){vec3 T=normalize(N);float tl=dot(T,L),th=dot(T,normalize(H+vec3(0,(C.x-.5)*.3,0))),df=sqrt(max(0.,1.-tl*tl)),sp=pow(max(0.,1.-th*th),24.);vec3 c=hair*(.55+.75*C.x)*(.42+.62*df)+(hair*.8+vec3(.09,.075,.06))*sp*.55;gl_FragColor=vec4(c,1);return;}float sh=step(C.x,2.6)*step(mix(.435,.37,m),C.y)*step(C.y,.575),tp=(1.-m)*step(C.x,1.55)*step(.69,C.y)*step(C.y,.785);float cl=max(sh,tp),sk=1.-cl;vec3 K=mix(mix(skin,shortc,sh),topc,tp);vec3 n=normalize(N);if(C.z>.5){if(C.y+(hs(floor(Q*45.))-.5)*.022<0.)discard;K=mix(skin*.93,hair*(.62+.3*hs(floor(vec3(Q.x*55.,Q.y*9.,Q.z*55.)))),C.x*smoothstep(0.,.13,C.y+(hs(floor(vec3(Q.x*70.,Q.y*12.,Q.z*70.)))-.5)*.05));K=mix(K,skin*.8,(1.-smoothstep(.006,.028,abs(Q.x-risca)))*.5*step(-5.,risca)*step(.5,normalize(O).z+normalize(O).y));sk=0.;}else{K*=1.+(hs(floor(Q*(cl>.5?38.:55.)))-.5)*(cl>.5?.09:.035);if(C.y>.855&&normalize(O).z>.15){float x=abs(Q.x),dx=x-anc.x,y0=anc.y+.205,by=sobrf<.5?y0-dx*dx*.7-abs(dx)*.02:sobrf<1.5?y0-.012:sobrf<2.5?y0+.032-(dx-.06)*(dx-.06)*2.1:sobrf<3.5?y0+.045-abs(dx-.08)*.42:sobrf<4.5?y0+.022-dx*dx*2.3:y0+dx*.24;float tp=1.-.45*smoothstep(0.,.27,dx),br=(1.-smoothstep((.014+.016*sobr)*tp,(.034+.022*sobr)*tp,abs(Q.y-by)))*smoothstep(-.24,-.15,dx)*(1.-smoothstep(.17,.29,dx));K=mix(K,hair*.8,br*(.7+.25*hs(floor(Q*90.))));float lip=1.-smoothstep(.72,1.08,length(vec2(Q.x/(anc.z),(Q.y-anc.w-.02*m)/.085)));K=mix(K,lipc,lip*.8);float sf=step(.80,hs(floor(Q*48.)))*sard*(1.-smoothstep(.6,1.,length(vec2(Q.x/.6,(Q.y-anc.y+.24)/.17))));K=mix(K,skin*vec3(.66,.50,.42),sf*.75);}}if(barba>.5&&C.z<.5){float x=abs(Q.x),h=hs(floor(Q*75.)),y=Q.y-anc.w+(h-.5)*.03,z=smoothstep(-.1,.2,normalize(O).z),low=smoothstep(-.035,.035,y+.37-max(0.,x-.18)*.85)*smoothstep(-.8,-.45,normalize(O).y);float bg=(1.-smoothstep(.2,.34,x))*(1.-smoothstep(.02,.055,abs(y-(.125-x*x*.6))));float gt=(1.-smoothstep(.2,.36,x))*(1.-smoothstep(-.15,-.07,y))*low;float jw=(1.-smoothstep(-.08,.05,y+.02-max(0.,x-.26)*.8))*low*(1.-smoothstep(.62,.8,x))*(1.-(1.-smoothstep(.2,.3,x))*smoothstep(-.14,-.07,y));float mk=barba<1.5?max(bg,jw):barba<2.5?bg:barba<3.5?max(bg,gt):max(bg,max(jw,gt));float dens=barba<1.5?.25+.4*step(.5,h):.7+.25*h;K=mix(K,hair*(.5+.6*h),mk*z*dens);}float nl=dot(n,L),wr=clamp((nl+.45)/1.45,0.,1.),f=max(dot(n,F),0.),rim=pow(1.-clamp(n.z,0.,1.),3.),hemi=.5+.5*n.y;vec3 light=mix(vec3(.34,.30,.30),vec3(.50,.50,.53),hemi)+vec3(.66,.63,.59)*wr+vec3(.10,.12,.15)*f;vec3 c=K*light;c+=sk*vec3(.06,.018,.01)*smoothstep(.0,.5,wr)*(1.-smoothstep(.5,1.,wr));c+=vec3(1.,.93,.86)*pow(max(dot(n,H),0.),mix(14.,28.,sk))*mix(.04,.11,sk)+rim*vec3(.10,.10,.12);gl_FragColor=vec4(c,1);}"));
     gl.linkProgram(pr); gl.useProgram(pr); gl.enable(gl.DEPTH_TEST);
     const buf = {}, set = (name, data) => { buf[name] = buf[name] || gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf[name]); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); const l = gl.getAttribLocation(pr, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); };
     let isMale = 0, angle = .35, scale = .1, cy = 0, count = 0, last = null;
@@ -331,7 +357,7 @@ window.Body = (() => {
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(U("a"), angle); gl.uniform1f(U("s"), scale); gl.uniform1f(U("asp"), w / h); gl.uniform1f(U("cy"), cy); gl.uniform1f(U("m"), isMale);
       gl.uniform4f(U("anc"), ...anc); gl.uniform1f(U("sobr"), Number(look.sobrE) || 0); gl.uniform1f(U("sobrf"), Number(look.sobrF) || 0); gl.uniform1f(U("sard"), Number(look.sardas) || 0); gl.uniform1f(U("barba"), Number(look.barba) || 0); const st = look.cabelo, part = st === "h-social" ? chinY : /^(ondulado|liso|cacheado-longo)/.test(st) ? 0 : -9; gl.uniform1f(U("risca"), part);
-      const s = rgb(look.pele), lip = look.boca || hex([s[0] * .92, s[1] * .66, s[2] * .68]);
+      const s = rgb(look.pele), lip = look.boca || hex(isMale ? [s[0] * .86, s[1] * .70, s[2] * .68] : [s[0] * .92, s[1] * .66, s[2] * .68]);
       for (const [u, k] of [["skin", "pele"], ["hair", "corCabelo"], ["topc", "top"], ["shortc", "short"], ["eyec", "olhos"]]) gl.uniform3f(U(u), ...rgb(look[k]));
       gl.uniform3f(U("lipc"), ...rgb(lip));
       gl.drawArrays(gl.TRIANGLES, 0, count);
@@ -400,10 +426,10 @@ window.Body = (() => {
       P.set(E.P, t.length * 3); N.set(E.N, t.length * 3); Col.set(M.cloth()); Col.set(E.K, t.length * 3);
       P.set(H.P, (t.length + ne) * 3); N.set(H.N, (t.length + ne) * 3); Col.set(H.K, (t.length + ne) * 3);
       count = t.length + extra;
-      const jt = k => joint(verts, k), eye = jt("l-eye"), mouth = jt("mouth"), bm = joint(M.base, "mouth"), [blo, bhi] = extent(M.base), bc = blo + .868 * (bhi - blo);
+      const jt = k => joint(verts, k), eye = jt("l-eye"), mouth = jt("mouth");
       chinY = B.rx * .48;
       /* altura dos lábios calibrada na malha base */
-      anc = [Math.abs(eye[0]), eye[1], .25 * (1 + .18 * (Number(look.bocaL) || 0)), mouth[1] + (bc + (bhi - bc) * .158 - bm[1]) + .085];
+      anc = [Math.abs(eye[0]), eye[1], .25 * (1 + .18 * (Number(look.bocaL) || 0)), mouth[1] - (male ? .503 : .354)];
       if (head) { cy = B.chin + B.h * .25; scale = .8 / B.h; } else { cy = (lo + hi) / 2 + .15; scale = 1.84 / (hi - lo) * Math.min(1, height / maxHeight); }
       set("p", P); set("n", N); set("c", Col); isMale = male ? 1 : 0; draw();
     }

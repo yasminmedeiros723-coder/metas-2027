@@ -377,7 +377,7 @@
   }
   /* ---------- boneco por medidas ---------- */
   const male = C.id === "gabriel";
-  const PARTS = [["altura", "Altura (cm)", 130, 220, true], ["peso", "Peso (kg)", 30, 300, true], ["cintura", "Cintura (cm)", 45, 200], ["quadril", "Quadril (cm)", 60, 200],
+  const PARTS = [["altura", "Altura (cm)", 130, 220, true], ["peso", "Peso (kg)", 30, 300, true], ["sob", male ? "Abaixo do peito (cm)" : "Abaixo dos seios (cm)", 45, 200], ["cintura", "Cintura (cm)", 45, 200], ["umbigo", "Na altura do umbigo (cm)", 45, 220], ["quadril", "Quadril (cm)", 60, 200],
     ["busto", male ? "Peito (cm)" : "Busto (cm)", 60, 200], ["braco", "Braço (cm)", 18, 70], ["coxa", "Coxa (cm)", 30, 110], ["panturrilha", "Panturrilha (cm)", 20, 75]];
   const measures = () => allEntries("medidas").reverse();
   let bodyView = null, bodyFirst = false, bodyKey = "", bodyFit = null;
@@ -391,9 +391,9 @@
     const first = l[0], now = l[l.length - 1], cur = bodyFirst ? first : now, photo = photos("peso");
     const shot = bodyFirst ? photo[0] : photo[photo.length - 1];
     if (bodyView.v) bodyView.v.look(lookNow());
-    const key = JSON.stringify(cur) + Math.max(...l.map(e => e.altura));
+    const key = JSON.stringify([cur, bodyLook()]) + Math.max(...l.map(e => e.altura));
     if (bodyView.v) {
-      if (key !== bodyKey) { bodyKey = key; bodyFit = window.Body.fit(cur, male); bodyView.v.show(bodyFit.verts, male, cur.altura, Math.max(...l.map(e => e.altura))); }
+      if (key !== bodyKey) { bodyKey = key; bodyFit = window.Body.fit(cur, male, bodyLook()); bodyView.v.show(bodyFit.verts, male, cur.altura, Math.max(...l.map(e => e.altura))); }
       requestAnimationFrame(() => bodyView.v.draw());
     }
     const off = bodyFit && PARTS.slice(2).some(([k]) => cur[k] && Math.abs(bodyFit.got[k] - cur[k]) > 2);
@@ -435,6 +435,7 @@
     Boca: [["bocaL", "Largura", "Pequena", "Larga"], ["labioS", "Lábio de cima", "Fino", "Cheio"], ["labioI", "Lábio de baixo", "Fino", "Cheio"]]
   };
   let looker = null, crop = null, facePart = "Rosto";
+  const bodyLook = () => { const l = lookNow(); return { barriga: l.barriga || 0, flancos: l.flancos || 0, caido: l.caido || 0 }; };
   function lookSheet() {
     if (!looker) {
       const canvas = el("canvas", { class: "mannequin", "aria-label": "Prévia do boneco. Arraste para girar." });
@@ -444,8 +445,8 @@
     const look = { ...window.Body.DEF, ...lookNow() };
     if (looker.v) {
       looker.v.look(look);
-      const key = JSON.stringify(cur) + looker.head;
-      if (key !== looker.key) { looker.key = key; looker.v.show(window.Body.fit(cur, male).verts, male, cur.altura, cur.altura, looker.head); }
+      const key = JSON.stringify([cur, bodyLook()]) + looker.head;
+      if (key !== looker.key) { looker.key = key; looker.v.show(window.Body.fit(cur, male, bodyLook()).verts, male, cur.altura, cur.altura, looker.head); }
       requestAnimationFrame(() => looker.v.draw());
     }
     const swatches = k => h("field", el("label", null, COLORS[k][0]), h("swatches",
@@ -460,6 +461,11 @@
         look.rosto ? el("img", { class: "ref", src: look.rosto, alt: "Sua foto de referência" }) : null,
         h("actions", btn("pill", () => gal.click(), "Galeria"), btn("pill", () => cam.click(), "Tirar foto"), look.rosto ? btn("link", () => setLook({ rosto: "" }), "Remover foto") : null), gal, cam,
         el("p", { class: "hint" }, "A foto não é colada no boneco. Ela serve de comparação enquanto você ajusta os traços e define o tom de pele inicial.")),
+      h("field", el("label", null, "Formas do corpo"), [["barriga", "Barriga (pochete)"], ["flancos", "Flancos"], male ? null : ["caido", "Caimento dos seios"]].filter(Boolean).map(([k, label]) => {
+        const i = el("input", { type: "range", min: 0, max: 1, step: .1, value: look[k] || 0, "aria-label": label });
+        i.addEventListener("change", () => { looker.head = false; setLook({ [k]: Number(i.value) }); });
+        return h("field", el("label", null, label), i, h("row", el("small", null, "Nada"), el("small", null, "Bastante")));
+      })),
       h("field", el("label", null, "Traços"), h("actions", Object.keys(FACE).map(k => btn("pill small" + (facePart === k ? " on" : ""), () => { facePart = k; looker.head = true; renderSheet(); }, k)))),
       facePart === "Rosto" ? h("field", el("label", null, "Formato"), h("actions", SHAPES.map(([k, label]) => btn("pill small" + (look.formato === k ? " on" : ""), () => setLook({ formato: k }), label)))) : null,
       facePart === "Sobrancelhas" ? h("field", el("label", null, "Formato"), h("actions", BROWS.map(([k, label]) => btn("pill small" + ((look.sobrF || 0) === k ? " on" : ""), () => { looker.head = true; setLook({ sobrF: k }); }, label)))) : null,
@@ -767,7 +773,7 @@
     let k;
     if (sheet.kind === "menu") k = [el("h2", null, "O que vamos registrar?"), h("menu", Object.entries(C.logs).map(([t, L]) => editable("tile", "log-" + t, L.title, btn("menu-item", () => openSheet({ kind: "log", type: t }), art("log-" + t, L.art), el("strong", null, L.title)))))];
     else if (sheet.kind === "log") k = [editable("sheet-art", "log-" + sheet.type, C.logs[sheet.type].title, art("log-" + sheet.type, C.logs[sheet.type].art)), el("h2", null, C.logs[sheet.type].title), form(sheet.type), el("h3", null, "Histórico"), logList(sheet.type)];
-    else if (sheet.kind === "body") k = [el("h2", null, "Suas medidas"), el("p", { class: "hint" }, "Use uma fita métrica sem apertar: cintura na parte mais fina, quadril e " + (male ? "peito" : "busto") + " na parte mais larga, braço no meio, coxa no alto e panturrilha na parte mais grossa. Altura e peso são obrigatórios."), bodySheet().node];
+    else if (sheet.kind === "body") k = [el("h2", null, "Suas medidas"), el("p", { class: "hint" }, "Use uma fita métrica sem apertar: abaixo " + (male ? "do peito" : "dos seios") + " logo sob eles, cintura na parte mais fina, umbigo com a fita passando sobre ele, quadril e " + (male ? "peito" : "busto") + " na parte mais larga, braço no meio, coxa no alto e panturrilha na parte mais grossa. Altura e peso são obrigatórios."), bodySheet().node];
     else if (sheet.kind === "costs") k = costSheet();
     else if (sheet.kind === "look") k = lookSheet();
     else if (sheet.kind === "goal") k = goalSheet(C.goals.find(g => g.id === sheet.id));
