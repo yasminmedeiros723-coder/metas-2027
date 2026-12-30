@@ -463,6 +463,7 @@
       h("field", el("label", null, "Traços"), h("actions", Object.keys(FACE).map(k => btn("pill small" + (facePart === k ? " on" : ""), () => { facePart = k; looker.head = true; renderSheet(); }, k)))),
       facePart === "Rosto" ? h("field", el("label", null, "Formato"), h("actions", SHAPES.map(([k, label]) => btn("pill small" + (look.formato === k ? " on" : ""), () => setLook({ formato: k }), label)))) : null,
       facePart === "Sobrancelhas" ? h("field", el("label", null, "Formato"), h("actions", BROWS.map(([k, label]) => btn("pill small" + ((look.sobrF || 0) === k ? " on" : ""), () => { looker.head = true; setLook({ sobrF: k }); }, label)))) : null,
+      facePart === "Sobrancelhas" && male ? h("field", el("label", null, "Piercing"), h("actions", btn("pill small" + (look.piercing ? " on" : ""), () => { looker.head = true; setLook({ piercing: look.piercing ? 0 : 1 }); }, "Piercing na esquerda"))) : null,
       FACE[facePart].map(([k, label, less, more]) => {
         const i = el("input", { type: "range", min: -1, max: 1, step: .1, value: look[k] || 0, "aria-label": label });
         i.addEventListener("input", () => { if (looker.v) looker.v.look({ ...window.Body.DEF, ...lookNow(), [k]: Number(i.value) }); });
