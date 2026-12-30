@@ -5,7 +5,7 @@ window.CONFIG = (function () {
     id: "gabriel", name: "Gabriel",
     art: makeArt(["#24272a", "#1f3d33", "#9aa09d", "#c4623f", "#3a3f42"], "bold"),
     quotes: ["Treino feito é treino que conta.", "Disciplina primeiro, o resto acompanha.", "Um capítulo, um round, um traço.", "Evolução se mede em semanas, não em um dia.", "Volte amanhã e faça de novo.", "Constância vence intensidade.", "Seu próximo nível começa no básico."],
-    habits: [{ k: "ingles", label: "30 min de inglês" }, { k: "desenho", label: "30 min de desenho" }],
+    habits: [{ k: "ingles", label: "15 minutos de inglês" }, { k: "desenho", label: "15 minutos de desenho" }],
     logs: {
       treino: { title: "Check-in do muay thai", art: "train", button: "Fazer check-in", fields: [{ k: "foto", label: "Foto depois do treino", kind: "photo", req: true }, { k: "obs", label: "Como foi (opcional)", kind: "text" }] },
       peso: { title: "Peso e evolução", art: "body", button: "Registrar peso", fields: [{ k: "peso", label: "Peso (kg)", kind: "number", req: true }, { k: "foto", label: "Foto de evolução (opcional)", kind: "photo" }] },

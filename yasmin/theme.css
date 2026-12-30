@@ -9,5 +9,3 @@ body{background-image:radial-gradient(#8a6a4a14 1px,transparent 1px);background-
 .hero h1{font-weight:400}.hero em{font-family:var(--display)}
 .focus .goal>.art,.goals>.slot:nth-child(3n+1) .goal>.art{border-radius:120px 120px 0 0}
 .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-
-.habit{width:100%}.habit-wrap{min-width:0}.plan-link{display:block;margin-left:auto}.habit-txt small{display:block}.summary small{margin-left:2px}

@@ -11,5 +11,3 @@ body{background-image:repeating-linear-gradient(115deg,#ffffff05 0 1px,transpare
 .stats b{font-size:36px;color:var(--accent)}.track,.track i{border-radius:0;height:6px}
 .goal{border-left:3px solid var(--accent2)}.goal.done{border-left-color:var(--accent)}
 .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gallery img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px}.gallery figcaption{font-size:11px;color:var(--mute)}
-
-.habit{width:100%}.habit-wrap{min-width:0}.plan-link{display:block;margin-left:auto}.habit-txt small{display:block}.summary small{margin-left:2px}
