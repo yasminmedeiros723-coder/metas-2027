@@ -13,6 +13,25 @@ window.CONFIG = (function () {
       ugc: { title: "UGC e afiliados", art: "tech", button: "Registrar ação", fields: [{ k: "acao", label: "O que fiz", kind: "text", req: true }] },
       cabelo: { title: "Cabelo natural", art: "care", button: "Guardar foto", fields: [{ k: "foto", label: "Foto", kind: "photo", req: true }, { k: "obs", label: "Cuidados (opcional)", kind: "text" }] }
     },
+    food: {
+      kcal: 1500, budget: 200, pantry: ["arroz", "feijao", "moida"],
+      meals: [
+        { id: "cafe", name: "Café da manhã", time: "07:30", options: [{ name: "Crepioca", items: [["ovo", 50], ["goma", 30], ["mozarela", 30], ["melancia", 200]] }] },
+        { id: "lanche1", name: "Lanche da manhã", options: [{ name: "Fruta", items: [["melao", 200]] }] },
+        { id: "almoco", name: "Almoço", time: "12:00", options: [{ name: "Prato", items: [["arroz", 100], ["feijao", 80], ["moida", 100], ["cabotia", 100]] }] },
+        { id: "lanche2", name: "Lanche da tarde", time: "15:30", options: [{ name: "Sanduíche natural", items: [["pao", 50], ["frango", 60], ["requeijao", 20]] }, { name: "Rap10 de frango", items: [["rap10", 40], ["frango", 60], ["requeijao", 20], ["cenoura", 34]] }] },
+        { id: "jantar", name: "Jantar", options: [{ name: "Rap10", items: [["rap10", 40], ["moida", 60], ["mozarela", 20], ["alface", 20], ["maionese", 12], ["molhos", 20]] }, { name: "Arroz e carne", items: [["arroz", 100], ["feijao", 80], ["moida", 100], ["cenouracoz", 100]] }] },
+        { id: "sobremesa", name: "Sobremesa", options: [{ name: "Pudim diet", items: [["pudim", 125]] }] }
+      ],
+      recipes: [
+        { id: "omeletecafe", group: "cafe", name: "Omelete com queijo e melão", replaces: ["cafe"], items: [["ovo", 100], ["mozarela", 20], ["melao", 200]], how: ["Bata os ovos com uma pitada de sal.", "Leve à frigideira em fogo baixo e tampe.", "Cubra com a mussarela, dobre e sirva com o melão."] },
+        { id: "panqueca", group: "cafe", name: "Panqueca de banana", replaces: ["cafe", "lanche2"], items: [["ovo", 100], ["banana", 65]], how: ["Amasse a banana e misture com os ovos.", "Despeje pequenas porções na frigideira antiaderente.", "Vire quando as bordas firmarem."] },
+        { id: "crepioca", group: "lanche", name: "Crepioca de frango com requeijão", replaces: ["jantar", "lanche2"], items: [["ovo", 50], ["goma", 30], ["frango", 60], ["requeijao", 20]], how: ["Bata o ovo com a goma até ficar liso.", "Despeje na frigideira antiaderente em fogo baixo e tampe.", "Vire quando firmar, recheie com o frango e o requeijão e dobre."] },
+        { id: "escondidinho", group: "prato", name: "Escondidinho de cabotiá", replaces: ["almoco", "jantar"], items: [["cabotia", 250], ["moida", 100], ["mozarela", 20]], how: ["Cozinhe a abóbora e amasse com uma pitada de sal.", "Coloque a carne moída temperada no fundo de um pote.", "Cubra com o purê e a mussarela e leve ao forno ou micro-ondas até derreter."] },
+        { id: "omelete", group: "prato", name: "Omelete de forno com queijo", replaces: ["jantar", "almoco"], items: [["ovo", 100], ["mozarela", 30], ["cenoura", 34], ["frango", 40]], how: ["Bata os ovos com uma pitada de sal.", "Misture o frango e a cenoura ralada.", "Cubra com a mussarela e asse em fogo médio até firmar."] },
+        { id: "rapqueijo", group: "lanche", name: "Rap10 pizza de frigideira", replaces: ["jantar", "lanche2"], items: [["rap10", 40], ["frango", 60], ["mozarela", 30], ["molhos", 15]], how: ["Passe o ketchup no Rap10.", "Espalhe o frango e a mussarela.", "Tampe a frigideira em fogo baixo até o queijo derreter."] }
+      ]
+    },
     categories: [C1, C2, C3],
     goals: [
       S("estagio", C1, "Conseguir um estágio", "work", { prio: true, log: "vaga", steps: ["Escolher os melhores trabalhos da faculdade", "Montar o portfólio e revisar o currículo", "Enviar candidaturas e acompanhar respostas"] }),

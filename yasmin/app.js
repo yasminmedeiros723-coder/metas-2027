@@ -270,6 +270,7 @@
         h("hero-txt", el("p", null, date.charAt(0).toUpperCase() + date.slice(1)), el("h1", null, hi + ", " + C.name), el("em", null, quote))),
       waiting() ? h("panel countdown", el("h3", null, countdown()), el("p", { class: "hint" }, "Tudo passa a contar em 01/01/2027. Até lá, vocês podem escolher capas, etapas e prazos.")) : null,
       h("year", ring(yearProgress(), 132, "de 2027"), C.homeStat(api, el, { habitDays, streak, goalInfo })),
+      C.food ? window.Food.card(foodApi) : null,
       costPanel(),
       head("Metas em foco", "Toque na estrela de uma meta para trazê-la aqui."),
       prio.length ? h("focus", prio.map(g => goalCard(g, true))) : empty("Nenhuma meta em foco.", "Escolher metas", () => go("metas")),
@@ -799,8 +800,12 @@
     document.body.append(box); box.querySelector("button").focus();
   }
 
+  /* ---------- alimentação (só nos apps que têm CONFIG.food) ---------- */
+  const foodApi = { C, br, editable: (c, s, n, node) => editable(c, s, n, node), cover: s => coverDoc(s), el, h, btn, icon, head, num, brl: v => brl(v), pct, today, save, ready, initial: () => initial(), all: t => allEntries(t), data: () => data, render: () => render(), go: t => go(t) };
+
   /* ---------- navegação ---------- */
   const VIEWS = { inicio: [viewHome, "home", "Início"], habitos: [viewHabits, "habit", "Hábitos"], evolucao: [viewEvo, "chart", "Evolução"], metas: [viewGoals, "target", "Metas"], conquistas: [viewWins, "medal", "Prêmios"] };
+  if (C.food) VIEWS.comida = [() => window.Food.view(foodApi), null, "Alimentação"];
   function go(t) { tab = t; closeSheet(); render(); window.scrollTo(0, 0); $("main").classList.remove("enter"); void $("main").offsetWidth; $("main").classList.add("enter"); }
   function render() {
     const keep = document.activeElement && document.activeElement.id, y = window.scrollY, inMain = keep && $("main").contains($(keep));
@@ -812,7 +817,7 @@
     window.scrollTo(0, y);
   }
 
-  Object.entries(VIEWS).forEach(([k, v]) => $("nav").append(el("button", { type: "button", "data-k": k, onclick: () => go(k) }, icon(v[1]), el("span", null, v[2]))));
+  Object.entries(VIEWS).filter(([, v]) => v[1]).forEach(([k, v]) => $("nav").append(el("button", { type: "button", "data-k": k, onclick: () => go(k) }, icon(v[1]), el("span", null, v[2]))));
   $("fab").append(icon("plus"), el("span", null, "Registrar"));
   $("fab").addEventListener("click", () => openSheet({ kind: "menu" }));
   $("close").append(icon("x")); $("close").addEventListener("click", closeSheet);
