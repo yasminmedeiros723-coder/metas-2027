@@ -36,7 +36,7 @@
     medal: "M12 9a6 6 0 1 0 .01 0M9 3l3 6 3-6M12 13v4", plus: "M12 5v14M5 12h14", x: "M6 6l12 12M18 6 6 18",
     lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3", check: "M5 12l5 5 9-10", star: "M12 4l2.4 5 5.4.7-4 3.800 1 5.500-4.800-2.700-4.800 2.700 1-5.500-4-3.800 5.400-.7z",
     gear: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4", camera: "M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 .01 0",
-    flame: "M12 3c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z", left: "M14 6l-6 6 6 6", right: "M10 6l6 6-6 6"
+    flame: "M12 3c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z", left: "M14 6l-6 6 6 6", right: "M10 6l6 6-6 6", cal: "M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17h.01M12 17h.01"
   };
   const icon = n => el("svg", { viewBox: "0 0 24 24", class: "ico", "aria-hidden": "true" }, el("path", { d: PATHS[n] }));
   const btn = (cls, fn, ...k) => el("button", { type: "button", class: cls, onclick: fn }, ...k);
@@ -269,8 +269,9 @@
         btn("iconbtn gear", () => openSheet({ kind: "settings" }), icon("gear"), el("span", { class: "sr" }, "Backup e instalação")),
         h("hero-txt", el("p", null, date.charAt(0).toUpperCase() + date.slice(1)), el("h1", null, hi + ", " + C.name), el("em", null, quote))),
       waiting() ? h("panel countdown", el("h3", null, countdown()), el("p", { class: "hint" }, "Tudo passa a contar em 01/01/2027. Até lá, vocês podem escolher capas, etapas e prazos.")) : null,
+      C.agenda ? window.Agenda.todayBlock(foodApi) : null,
       h("year", ring(yearProgress(), 132, "de 2027"), C.homeStat(api, el, { habitDays, streak, goalInfo })),
-      C.food ? window.Food.card(foodApi) : null,
+      C.agenda ? h("duo", window.Agenda.facCard(foodApi), C.food ? window.Food.card(foodApi) : null) : C.food ? window.Food.card(foodApi) : null,
       costPanel(),
       head("Metas em foco", "Toque na estrela de uma meta para trazê-la aqui."),
       prio.length ? h("focus", prio.map(g => goalCard(g, true))) : empty("Nenhuma meta em foco.", "Escolher metas", () => go("metas")),
@@ -806,6 +807,10 @@
   /* ---------- navegação ---------- */
   const VIEWS = { inicio: [viewHome, "home", "Início"], habitos: [viewHabits, "habit", "Hábitos"], evolucao: [viewEvo, "chart", "Evolução"], metas: [viewGoals, "target", "Metas"], conquistas: [viewWins, "medal", "Prêmios"] };
   if (C.food) VIEWS.comida = [() => window.Food.view(foodApi), null, "Alimentação"];
+  if (C.agenda) {
+    const { inicio, ...rest } = VIEWS; Object.keys(VIEWS).forEach(k => delete VIEWS[k]);
+    Object.assign(VIEWS, { inicio, agenda: [() => window.Agenda.view(foodApi), "cal", "Agenda"] }, rest, { faculdade: [() => window.Agenda.facView(foodApi), null, "Faculdade"] });
+  }
   function go(t) { tab = t; closeSheet(); render(); window.scrollTo(0, 0); $("main").classList.remove("enter"); void $("main").offsetWidth; $("main").classList.add("enter"); }
   function render() {
     const keep = document.activeElement && document.activeElement.id, y = window.scrollY, inMain = keep && $("main").contains($(keep));

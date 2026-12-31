@@ -13,6 +13,7 @@ window.CONFIG = (function () {
       ugc: { title: "UGC e afiliados", art: "tech", button: "Registrar ação", fields: [{ k: "acao", label: "O que fiz", kind: "text", req: true }] },
       cabelo: { title: "Cabelo natural", art: "care", button: "Guardar foto", fields: [{ k: "foto", label: "Foto", kind: "photo", req: true }, { k: "obs", label: "Cuidados (opcional)", kind: "text" }] }
     },
+    agenda: true,
     food: {
       kcal: 1500, budget: 200, pantry: ["arroz", "feijao", "moida"],
       meals: [
