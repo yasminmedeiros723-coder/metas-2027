@@ -211,20 +211,59 @@ window.Food = (function () {
     return A.h("stars", [1, 2, 3, 4, 5].map(i => A.btn(i <= v ? "on" : "", () => A.ready() && A.save("food_notas", { ...doc, n: { ...doc.n, [r.id]: i === v ? 0 : i } }), A.icon("star"), A.el("span", { class: "sr" }, "Nota " + i + " de 5"))));
   }
   function recipeCard(r) {
-    const s = sum(r.items), slot = "rec_" + r.id, photo = A.cover(slot);
+    const s = sum(r.items), slot = "rec_" + r.id, photo = A.cover(slot), web = (window.PHOTOS || {})[r.id];
+    const remote = !photo && web ? A.el("img", { class: "rimg", src: web.u, alt: "Foto ilustrativa de " + r.name, loading: "lazy", crossorigin: "anonymous", referrerpolicy: "no-referrer" }) : null;
+    if (remote) remote.addEventListener("error", () => remote.replaceWith(A.h("rimg")));
     return A.h("rcard",
-      A.editable("rcover", slot, r.name, photo ? A.el("img", { class: "rimg", src: photo, alt: r.name }) : A.h("rimg")),
+      A.editable("rcover", slot, r.name, photo ? A.el("img", { class: "rimg", src: photo, alt: r.name }) : remote || A.h("rimg")),
       A.btn("rtitle", () => { openRec = openRec === r.id ? null : r.id; A.render(); }, A.el("strong", null, r.name), A.el("small", null, Math.round(s.p) + " g de proteína, " + kc(s.kcal) + " kcal"), A.el("small", { class: "see" }, openRec === r.id ? "Fechar" : "Ver receita")),
       stars(r));
   }
+  const tudo = q => A.el("a", { class: "pill wide outlink", href: "https://www.tudogostoso.com.br/busca?q=" + encodeURIComponent(q), target: "_blank", rel: "noopener noreferrer" }, "Ver no TudoGostoso");
+  function credit(r) {
+    const w = (window.PHOTOS || {})[r.id];
+    return w && !A.cover("rec_" + r.id) ? A.el("p", { class: "hint credit" }, "Foto ilustrativa: " + w.a + ", " + w.l + ", ", A.el("a", { href: w.p, target: "_blank", rel: "noopener noreferrer" }, "Wikimedia Commons"), ". Recortada no app.") : null;
+  }
+  /* receitas salvas pela pessoa: link e anotações ficam só no aparelho */
+  const saved = () => (A.data().food_minhas || { list: [] }).list;
+  let mineBox = null;
+  function savedForm() {
+    if (mineBox) return mineBox;
+    const n = A.el("input", { type: "text", id: "mr_n", maxlength: 60 }), u = A.el("input", { type: "url", id: "mr_u", maxlength: 300, placeholder: "https://" }), o = A.el("textarea", { id: "mr_o", rows: 3, maxlength: 800 });
+    const out = A.el("p", { class: "msg", role: "status" });
+    const field = (id, label, node) => A.h("field", A.el("label", { for: id }, label), node);
+    mineBox = A.h("panel", A.el("h3", null, "Salvar uma receita"), field("mr_n", "Nome da receita", n), field("mr_u", "Link (opcional)", u), field("mr_o", "Suas anotações (opcional)", o),
+      A.btn("cta", () => {
+        if (!A.ready()) return;
+        const url = u.value.trim();
+        if (!n.value.trim()) { out.textContent = "Escreva o nome da receita."; return; }
+        if (url && !/^https?:\/\/\S+$/.test(url)) { out.textContent = "O link precisa começar com https://"; return; }
+        const item = { id: "r" + Date.now(), n: n.value.trim(), u: url, o: o.value.trim() };
+        n.value = u.value = o.value = ""; out.textContent = "Receita salva.";
+        A.save("food_minhas", { t: "minhas", list: [item, ...saved()] });
+      }, "Salvar receita"), out);
+    return mineBox;
+  }
+  function savedList() {
+    const list = saved();
+    return list.length ? [A.el("h3", { class: "cat" }, "Minhas receitas"), list.map(x => A.h("panel", A.el("h3", null, x.n),
+      x.o ? A.el("p", { class: "note" }, x.o) : null,
+      /^https?:\/\//.test(x.u) ? A.el("a", { class: "pill wide outlink", href: x.u, target: "_blank", rel: "noopener noreferrer" }, "Abrir receita") : null,
+      A.btn("link", () => confirm("Apagar esta receita?") && A.save("food_minhas", { t: "minhas", list: saved().filter(y => y.id !== x.id) }), "Apagar")))] : null;
+  }
+
   function recipeDetail(r) {
     const d = dayDoc(), slots = meals().filter(m => r.replaces.includes(m.id));
     return A.h("panel rdetail", A.el("h3", null, r.name),
       A.el("ul", { class: "foods" }, r.items.map(([k, g]) => A.el("li", null, A.h("food-row", A.h("", A.el("strong", null, DB[k].n), A.el("small", null, measure(k, g))))))),
       A.el("ol", { class: "how" }, r.how.map(x => A.el("li", null, x))),
+      tudo(r.name), credit(r),
       A.h("actions", slots.map(m => { const on = d.opt[m.id] === "r:" + r.id; return A.btn("pill small" + (on ? " on" : ""), () => setDay({ opt: { ...d.opt, [m.id]: on ? 0 : "r:" + r.id } }), on ? "Usando no " + m.name.toLowerCase() : "Usar hoje no " + m.name.toLowerCase()); })));
   }
   function recipesPart() {
+    return [savedList(), savedForm(), suggested()];
+  }
+  function suggested() {
     if (!recipes().length) return A.h("panel", A.el("p", { class: "hint" }, "Nenhuma receita combina só com o que foi marcado. Refaça o questionário marcando mais alimentos."));
     return GROUPS.map(([g, title]) => {
       const list = recipes().filter(r => r.group === g), cur = list.find(r => r.id === openRec);
