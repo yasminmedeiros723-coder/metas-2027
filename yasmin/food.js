@@ -53,31 +53,33 @@ window.Food = (function () {
     mozarela: 30, requeijao: 20, ricota: 40, maionese: 12, molhos: 20, banana: 100, melancia: 250, melao: 200, manga: 120, mamao: 170, uva: 100, cabotia: 100, cenouracoz: 80, cenoura: 40, abobrinha: 100, alface: 20, grego: 100, pudim: 125 };
   const FRUTAS = ["banana", "melancia", "melao", "manga", "mamao", "uva"];
   const gosto = () => A.data().food_gosto;
-  const fixed = k => ["mozarela", "requeijao", "ricota", "maionese", "molhos", "alface", "feijao", "pudim", "grego"].includes(k);
+  const fixed = k => (DB[k].x && DB[k].group === "lanche") || ["mozarela", "requeijao", "ricota", "maionese", "molhos", "alface", "feijao", "pudim", "grego"].includes(k);
   function portion(k, g) {
     if (k === "ovo") return Math.max(50, Math.round(g / 50) * 50);
     if (k === "rap10" || k === "paofr") return Math.max(1, Math.round(g / DB[k].ug)) * DB[k].ug;
     if (k === "pao") return Math.max(2, Math.round(g / 25)) * 25;
     return Math.max(5, Math.round(g / 5) * 5);
   }
+  const base = k => BASE[k] || DB[k].ug;
   function scale(keys, kcal) {
-    const all = sum(keys.map(k => [k, BASE[k]])).kcal, fix = sum(keys.filter(fixed).map(k => [k, BASE[k]])).kcal;
+    const all = sum(keys.map(k => [k, base(k)])).kcal, fix = sum(keys.filter(fixed).map(k => [k, base(k)])).kcal;
     const f = all > fix ? Math.min(2.2, Math.max(.6, (kcal - fix) / (all - fix))) : 1;
-    return keys.map(k => [k, fixed(k) ? BASE[k] : portion(k, BASE[k] * f)]);
+    return keys.map(k => [k, fixed(k) ? base(k) : portion(k, base(k) * f)]);
   }
   function built() {
     const q = gosto(); if (!q) return [];
-    const has = l => l.filter(k => q.likes.includes(k));
-    const pick = (l, i) => { const x = has(l); return x.length ? x[i % x.length] : null; };
+    /* o que foi acrescentado vem primeiro, para aparecer no cardápio */
+    const has = (l, type) => [...(type ? mine(type) : []), ...l.filter(k => q.likes.includes(k))];
+    const pick = (l, i, type) => { const x = has(l, type); return x.length ? x[i % x.length] : null; };
     const make = {
-      cafe: i => [pick(["ovo", "frango", "atum"], i), pick(["paofr", "cuscuz", "pao", "goma"], i), pick(["mozarela", "requeijao", "ricota"], i), pick(FRUTAS, i)],
-      lanche1: i => [pick(FRUTAS, i + 1), i ? pick(["grego"], 0) : null],
-      almoco: i => [pick(["arroz", "macarrao", "mandioca", "batata"], i), has(["feijao"])[0], pick(["moida", "peito", "patinho", "porco", "linguica", "frango"], i), pick(["cabotia", "cenouracoz", "abobrinha", "alface", "cenoura"], i)],
-      lanche2: i => i === 0 && has(["pao", "rap10", "paofr", "goma"]).length && has(["frango", "atum", "ovo", "mozarela"]).length
+      cafe: i => [pick(["ovo", "frango", "atum"], i), pick(["paofr", "cuscuz", "pao", "goma"], i), pick(["mozarela", "requeijao", "ricota"], i), pick(FRUTAS, i, "fruta")],
+      lanche1: i => [pick(FRUTAS, i + 1, "fruta"), i ? pick(["grego"], 0) : pick([], 0, "lanche")],
+      almoco: i => [pick(["arroz", "macarrao", "mandioca", "batata"], i, "carbo"), has(["feijao"])[0], pick(["moida", "peito", "patinho", "porco", "linguica", "frango"], i, "prot"), pick(["cabotia", "cenouracoz", "abobrinha", "alface", "cenoura"], i, "legume")],
+      lanche2: i => i === 0 && !mine("lanche").length && has(["pao", "rap10", "paofr", "goma"]).length && has(["frango", "atum", "ovo", "mozarela"]).length
         ? [pick(["pao", "rap10", "paofr", "goma"], 0), pick(["frango", "atum", "ovo", "mozarela"], 0), pick(["requeijao", "maionese"], 0)]
-        : [pick(FRUTAS, i + 2), pick(["grego"], 0)],
-      jantar: i => [pick(["rap10", "arroz", "paofr", "macarrao", "batata", "cuscuz"], i), pick(["moida", "peito", "frango", "patinho", "linguica", "porco", "ovo"], i + 1), pick(["mozarela", "requeijao"], 0), pick(["alface", "cenoura", "abobrinha", "cabotia"], i), pick(["molhos", "maionese"], 0)],
-      ceia: i => [pick(["pudim", "grego"], i), pick(FRUTAS, i + 3)]
+        : [pick(FRUTAS, i + 2, "fruta"), pick(["grego"], 0, "lanche")],
+      jantar: i => [pick(["rap10", "arroz", "paofr", "macarrao", "batata", "cuscuz"], i + mine("carbo").length, "carbo"), pick(["moida", "peito", "frango", "patinho", "linguica", "porco", "ovo"], i + 1, "prot"), pick(["mozarela", "requeijao"], 0), pick(["alface", "cenoura", "abobrinha", "cabotia"], i, "legume"), pick(["molhos", "maionese"], 0)],
+      ceia: i => [pick(["pudim", "grego"], i, "lanche"), pick(FRUTAS, i + 3, "fruta")]
     };
     const on = MEALS.filter(m => q.meals.includes(m[0])), total = on.reduce((a, m) => a + m[2], 0), goal = target();
     return on.map(([id, name, share]) => {
@@ -90,13 +92,31 @@ window.Food = (function () {
       return { id, name, options };
     }).filter(m => m.options.length);
   }
-  const meals = () => C.food.quiz ? built() : C.food.meals;
+  /* alimentos que a pessoa acrescentou: entram na base com a chave x_ */
+  const extras = () => (A.data().food_extra || { list: [] }).list;
+  function loadExtras() {
+    Object.keys(DB).filter(k => k.startsWith("x_")).forEach(k => delete DB[k]);
+    extras().forEach(e => { DB[e.id] = F(e.n, e.kcal, e.p, e.type, e.g, "porção", "porções", { x: 1 }); });
+  }
+  const mine = type => extras().filter(e => e.type === type).map(e => e.id);
+  const liked = k => k.startsWith("x_") || gosto().likes.includes(k);
+  /* no cardápio fixo, o alimento vira uma opção da refeição escolhida, no lugar do item do mesmo tipo */
+  const short = n => n.split(",").slice(0, 2).join(",");
+  const fixedMeals = () => C.food.meals.map(m => {
+    const add = extras().filter(e => e.meal === m.id);
+    if (!add.length) return m;
+    return { ...m, options: [...m.options, ...add.map(e => {
+      const base = m.options[0].items, i = base.findIndex(([k]) => DB[k].group === e.type);
+      return { name: short(e.n), items: i < 0 ? [[e.id, e.g]] : base.map(([k, g], j) => j === i ? [e.id, equivalent(k, g, e.id)] : [k, g]) };
+    })] };
+  });
+  const meals = () => C.food.quiz ? built() : fixedMeals();
   const recipes = () => { const all = window.RECIPES || []; if (!C.food.quiz) return all; const q = gosto(); return q ? all.filter(r => r.items.every(([k]) => q.likes.includes(k))) : []; };
   let A, C, part = "hoje", open = null, msg = "";
 
   const rawG = (k, g) => Math.round(g / DB[k].raw / 5) * 5;
   const half = x => Math.max(.5, Math.round(x * 2) / 2);
-  const measure = (k, g) => { const f = DB[k], n = half(g / f.ug); return A.num(n) + " " + (n > 1 ? f.u2 : f.u1) + " (" + A.num(g) + " g" + (f.raw ? " pronta, cerca de " + rawG(k, g) + " g crua" : "") + ")"; };
+  const measure = (k, g) => { const f = DB[k]; if (f.x) return A.num(g) + " g"; const n = half(g / f.ug); return A.num(n) + " " + (n > 1 ? f.u2 : f.u1) + " (" + A.num(g) + " g" + (f.raw ? " pronta, cerca de " + rawG(k, g) + " g crua" : "") + ")"; };
   const sum = items => items.reduce((a, [k, g]) => ({ kcal: a.kcal + DB[k].kcal * g / 100, p: a.p + DB[k].p * g / 100 }), { kcal: 0, p: 0 });
   const kc = v => Math.round(v / 10) * 10;
   const info = items => { const s = sum(items); return kc(s.kcal) + " kcal, " + Math.round(s.p) + " g de proteína"; };
@@ -135,7 +155,7 @@ window.Food = (function () {
   }
 
   function card(api) {
-    A = api; C = api.C;
+    A = api; C = api.C; loadExtras();
     if (C.food.quiz && !gosto()) return A.btn("panel foodcard", () => A.go("comida"), A.h("foodcard-top", A.el("h3", null, "Alimentação"), A.icon("right")), A.el("p", { class: "hint" }, "Responda o questionário para montar o cardápio."));
     const t = totals(), old = !A.data()["fm_" + month()];
     return A.btn("panel foodcard", () => A.go("comida"),
@@ -146,7 +166,7 @@ window.Food = (function () {
   }
 
   function summary(api) {
-    A = api; C = api.C;
+    A = api; C = api.C; loadExtras();
     if (C.food.quiz && !gosto()) return "Questionário";
     return kc(totals().done.kcal) + " de " + target() + " kcal";
   }
@@ -160,7 +180,7 @@ window.Food = (function () {
       A.h("meal-head", A.el("h3", null, (meal.time ? meal.time + "  " : "") + meal.name), A.el("small", null, info(list.map(x => [x.k, x.g])))),
       opts.length > 1 ? A.h("actions", opts.map(x => A.btn("pill small" + (x.key === o.key ? " on" : ""), () => { open = null; setDay({ opt: { ...d.opt, [meal.id]: x.key } }); }, x.name))) : null,
       A.el("ul", { class: "foods" }, list.map(x => {
-        const f = DB[x.k], same = Object.keys(DB).filter(k => k !== x.k && DB[k].group === DB[x.base[0]].group && (C.food.quiz ? gosto().likes.includes(k) : !DB[k].only));
+        const f = DB[x.k], same = Object.keys(DB).filter(k => k !== x.k && DB[k].group === DB[x.base[0]].group && (C.food.quiz ? liked(k) : !DB[k].only));
         return A.el("li", null,
           A.h("food-row", A.h("", A.el("strong", null, f.n), A.el("small", null, measure(x.k, x.g))),
             same.length ? A.btn("link", () => { open = open === x.id ? null : x.id; A.render(); }, "Trocar") : null),
@@ -179,7 +199,8 @@ window.Food = (function () {
       A.el("p", { class: "hint" }, "Proteína registrada: " + Math.round(t.done.p) + " g. O cardápio de hoje soma " + kc(t.all.kcal) + " kcal e " + Math.round(t.all.p) + " g de proteína. São estimativas."),
       t.all.kcal < minKcal() ? A.el("p", { class: "msg" }, "O cardápio de hoje ficou abaixo de " + minKcal() + " kcal. Volte alguma troca ou acrescente uma refeição.") : null),
       meals().map(mealPanel),
-      A.el("p", { class: "hint" }, "Trocas e opções valem só para hoje. Pese carne, arroz e feijão já prontos.")];
+      A.el("p", { class: "hint" }, "Trocas e opções valem só para hoje. Pese carne, arroz e feijão já prontos."),
+      C.food.quiz ? null : [extraForm(), extraList()]];
   }
 
   /* ---------- receitas ---------- */
@@ -326,6 +347,56 @@ window.Food = (function () {
         hist.map(e => A.el("tr", null, A.el("td", null, e.date.slice(5, 7) + "/" + e.date.slice(0, 4)), A.el("td", null, A.num(e.peso)), A.el("td", null, e.tmb), A.el("td", null, e.kcal))))) : null];
   }
 
+  const TYPES = [["prot", "Proteína (carne, frango, peixe, ovo)"], ["carbo", "Carboidrato (arroz, massa, pão, feijão)"], ["fruta", "Fruta"], ["legume", "Legume ou verdura"], ["lanche", "Lanche, doce ou bebida"]];
+  const PORTION = { prot: 120, carbo: 120, fruta: 150, legume: 80, lanche: 50 };
+  const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  let extraBox = null;
+  function extraForm() {
+    if (extraBox) return extraBox;
+    const q = A.el("input", { type: "text", id: "ex_q", maxlength: 40, placeholder: "Ex.: strogonoff, coxinha, lasanha", autocomplete: "off" });
+    const found = A.el("div", { class: "swaps" }), more = A.el("div", null), out = A.el("p", { class: "msg", role: "status" });
+    function choose(item) {
+      const name = A.el("input", { type: "text", id: "ex_n", maxlength: 60, value: item ? item[0] : q.value.trim() });
+      const kcal = A.el("input", { type: "text", inputmode: "decimal", id: "ex_k", maxlength: 4, value: item ? String(item[1]) : "" });
+      const type = A.el("select", { id: "ex_t" }, TYPES.map(([v, t]) => A.el("option", { value: v }, t))); type.value = item ? item[3] : "lanche";
+      const g = A.el("input", { type: "text", inputmode: "numeric", id: "ex_g", maxlength: 4, value: String(PORTION[type.value]) });
+      type.addEventListener("change", () => { g.value = String(PORTION[type.value]); });
+      const slot = C.food.quiz ? null : A.el("select", { id: "ex_m" }, C.food.meals.map(m => A.el("option", { value: m.id }, m.name)));
+      const field = (id, label, node) => A.h("field", A.el("label", { for: id }, label), node);
+      found.replaceChildren(); out.textContent = "";
+      more.replaceChildren(field("ex_n", "Nome", name), item ? A.el("p", { class: "hint" }, item[1] + " kcal e " + A.num(item[2]) + " g de proteína em 100 g (tabela TACO).") : field("ex_k", "Calorias em 100 g (está no rótulo)", kcal),
+        field("ex_t", "Que tipo de alimento é?", type), field("ex_g", "Quanto você come de uma vez (gramas)", g),
+        slot ? field("ex_m", "Em qual refeição entra?", slot) : null,
+        A.btn("cta", () => {
+          if (!A.ready()) return;
+          const k = item ? item[1] : Number(kcal.value.replace(",", ".")), grams = Math.round(Number(g.value.replace(",", ".")));
+          if (!name.value.trim()) { out.textContent = "Escreva o nome do alimento."; return; }
+          if (!(k >= 1 && k <= 900)) { out.textContent = "Calorias: digite um valor entre 1 e 900."; return; }
+          if (!(grams >= 5 && grams <= 1000)) { out.textContent = "Quantidade: digite entre 5 e 1000 gramas."; return; }
+          const e = { id: "x_" + Date.now(), n: name.value.trim(), kcal: k, p: item ? item[2] : 0, type: type.value, g: grams };
+          if (slot) e.meal = slot.value;
+          q.value = ""; more.replaceChildren(); out.textContent = e.n + (slot ? " virou uma opção de " + slot.selectedOptions[0].textContent.toLowerCase() + "." : " entrou no cardápio.");
+          A.save("food_extra", { t: "extras", list: [e, ...extras()] });
+        }, "Adicionar ao cardápio"));
+    }
+    q.addEventListener("input", () => {
+      more.replaceChildren(); out.textContent = "";
+      const words = plain(q.value).split(/[^a-z0-9]+/).filter(w => w.length > 1);
+      if (!words.length) { found.replaceChildren(); return; }
+      const list = (window.TACO || []).filter(x => words.every(w => plain(x[0]).includes(w))).slice(0, 8);
+      found.replaceChildren(...list.map(x => A.btn("swap", () => choose(x), A.el("span", null, x[0]), A.el("small", null, x[1] + " kcal em 100 g"))),
+        A.btn("swap", () => choose(null), A.el("span", null, "Não achei, cadastrar pelo rótulo")));
+    });
+    q.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+    extraBox = A.h("panel extras", A.el("h3", null, "Outros alimentos"), A.el("p", { class: "hint" }, "Digite uma comida que não está na lista e toque na opção."), A.h("field", A.el("label", { for: "ex_q" }, "Procurar alimento"), q), found, more, out);
+    return extraBox;
+  }
+  function extraList() {
+    const list = extras();
+    return list.length ? A.h("panel", A.el("h3", null, "Acrescentados por você"), A.el("ul", { class: "shop" }, list.map(e => A.el("li", null,
+      A.h("shop-txt", A.el("span", null, e.n), A.el("small", null, e.meal ? (C.food.meals.find(m => m.id === e.meal) || {}).name : e.g + " g, " + Math.round(e.kcal * e.g / 100) + " kcal")),
+      A.btn("link", () => { if (!A.ready()) return; A.save("food_extra", { t: "extras", list: extras().filter(x => x.id !== e.id) }); if (A.data()[dayId()]) A.save(dayId(), { ...dayDoc(), opt: {}, swap: {} }); }, "Remover"))))) : null;
+  }
   let quiz = null, editing = false;
   function quizPart() {
     if (!quiz) {
@@ -337,14 +408,13 @@ window.Food = (function () {
       const likes = GOSTOS.map(([title, keys]) => A.el("fieldset", null, A.el("legend", null, title), A.h("qchips", keys.map(k => box(L, k, DB[k].n.replace(/ \(.*\)| pronta| cozid[oa]| com leite desnatado/g, ""), (q.likes || []).includes(k))))));
       const when = A.el("fieldset", null, A.el("legend", null, "Quais refeições você faz?"), A.h("qchips", MEALS.map(m => box(M, m[0], m[1], (q.meals || ["cafe", "almoco", "lanche2", "jantar"]).includes(m[0])))));
       inp.at = A.el("select", { id: "q_at" }, WD.map(([val, text]) => A.el("option", { value: val }, text))); if (p.atividade) inp.at.value = p.atividade;
-      inp.mais = A.el("textarea", { id: "q_mais", rows: 2, maxlength: 300 }); inp.mais.value = q.mais || "";
       inp.nao = A.el("textarea", { id: "q_nao", rows: 2, maxlength: 300 }); inp.nao.value = q.nao || "";
       const out = A.el("p", { class: "msg", role: "status" });
       const node = A.el("form", { class: "quiz", novalidate: true },
         A.h("panel", A.el("h3", null, "Sobre você"), field("peso", "Peso de hoje (kg)", lastWeight()), field("altura", "Altura (cm)", p.altura), field("idade", "Idade", p.idade),
           A.h("field", A.el("label", { for: "q_at" }, "Sua rotina"), inp.at)),
         A.h("panel", A.el("h3", null, "Marque só o que você gosta de comer"), likes),
-        A.h("panel", when, A.h("field", A.el("label", { for: "q_mais" }, "Outras comidas que você gosta"), inp.mais), A.h("field", A.el("label", { for: "q_nao" }, "O que você não come de jeito nenhum"), inp.nao),
+        A.h("panel", when, A.h("field", A.el("label", { for: "q_nao" }, "O que você não come de jeito nenhum"), inp.nao),
           field("verba", "Dinheiro por mês para o mercado (opcional)", v && v.v), A.el("button", { type: "submit", class: "cta" }, "Montar meu cardápio"), out));
       node.addEventListener("submit", ev => {
         ev.preventDefault(); if (!A.ready()) return;
@@ -359,7 +429,7 @@ window.Food = (function () {
         if (when.length < 3) { out.textContent = "Marque pelo menos três refeições."; return; }
         const atividade = inp.at.value, r = calc({ ...n, atividade }), kcal = Math.max(minKcal(), Math.round((r.gasto - 500) / 50) * 50), verba = money(inp.verba.value) || 0;
         editing = false; quiz = null; part = "hoje";
-        A.save("food_gosto", { t: "gosto", date: A.today(), likes: picked, meals: when, mais: inp.mais.value.trim(), nao: inp.nao.value.trim() });
+        A.save("food_gosto", { t: "gosto", date: A.today(), likes: picked, meals: when, nao: inp.nao.value.trim() });
         A.save("food_perfil", { t: "perfil", ...n, atividade, kcal });
         A.save("fm_" + month(), { t: "metab", date: A.today(), peso: n.peso, ...r, kcal });
         A.save("food_verba", { t: "verba", casa: {}, ...A.data().food_verba, v: verba });
@@ -368,18 +438,19 @@ window.Food = (function () {
       });
       quiz = node;
     }
-    return [quiz, gosto() ? A.btn("pill wide", () => { editing = false; quiz = null; A.render(); }, "Voltar sem mudar") : null];
+    return [extraForm(), extraList(), quiz, gosto() ? A.btn("pill wide", () => { editing = false; quiz = null; A.render(); }, "Voltar sem mudar") : null];
   }
 
   function view(api) {
-    A = api; C = api.C;
+    A = api; C = api.C; loadExtras();
     const parts = [["hoje", "Hoje", todayPart], ["receitas", "Receitas", recipesPart], ["compras", "Mercado", shopPart], ["calculo", "Meu cálculo", calcPart]];
     if (C.food.quiz && (!gosto() || editing)) return [A.head("Alimentação", "Responda para o app montar o cardápio com o que você gosta."), quizPart()];
     const q = C.food.quiz && gosto();
     return [A.head("Alimentação", "Seu cardápio, com o que você gosta de comer."),
       A.h("foodtabs", parts.map(([k, label]) => A.btn("pill small" + (part === k ? " on" : ""), () => { part = k; open = null; msg = ""; paying = false; limit = false; A.render(); }, label))),
       parts.find(x => x[0] === part)[2](),
-      q && part === "hoje" ? [q.mais || q.nao ? A.h("panel", A.el("h3", null, "Suas observações"), q.mais ? A.el("p", { class: "hint" }, "Também gosta: " + q.mais) : null, q.nao ? A.el("p", { class: "hint" }, "Não come: " + q.nao) : null, A.el("p", { class: "hint" }, "O cardápio automático usa só os itens marcados.")) : null,
+      q && part === "hoje" ? [extraForm(), extraList(),
+        q.nao ? A.h("panel", A.el("h3", null, "Não come"), A.el("p", { class: "hint" }, q.nao)) : null,
         A.btn("pill wide", () => { editing = true; quiz = null; A.render(); window.scrollTo(0, 0); }, "Refazer questionário")] : null];
   }
   return { summary, view, card };

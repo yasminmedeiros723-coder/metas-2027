@@ -168,3 +168,5 @@ td.mcell{padding:0}.mrow{display:flex;align-items:center;gap:8px;width:100%;padd
 .qchips{display:flex;flex-wrap:wrap;gap:8px}.qchip{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:99px;padding:8px 12px;font-size:13px}
 .qchip input{width:18px;height:18px;accent-color:var(--accent);margin:0}.qchip:has(input:checked){background:var(--surface2);border-color:var(--accent);font-weight:700}
 .quiz textarea{border-color:var(--line)}
+
+.extras .swaps{margin-bottom:10px}
