@@ -210,13 +210,22 @@ window.Food = (function () {
     const doc = A.data().food_notas || { t: "notas", n: {} }, v = doc.n[r.id] || 0;
     return A.h("stars", [1, 2, 3, 4, 5].map(i => A.btn(i <= v ? "on" : "", () => A.ready() && A.save("food_notas", { ...doc, n: { ...doc.n, [r.id]: i === v ? 0 : i } }), A.icon("star"), A.el("span", { class: "sr" }, "Nota " + i + " de 5"))));
   }
+  /* abre logo abaixo da linha do cartão e leva a tela até lá */
+  function toggleRec(id) {
+    openRec = openRec === id ? null : id; A.render();
+    const box = document.querySelector(".rdetail");
+    if (box) box.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
   function recipeCard(r) {
     const s = sum(r.items), slot = "rec_" + r.id, photo = A.cover(slot), web = (window.PHOTOS || {})[r.id];
     const remote = !photo && web ? A.el("img", { class: "rimg", src: web.u, alt: "Foto ilustrativa de " + r.name, loading: "lazy", crossorigin: "anonymous", referrerpolicy: "no-referrer" }) : null;
-    if (remote) remote.addEventListener("error", () => remote.replaceWith(A.h("rimg")));
+    /* tocar na foto (ou no espaço sem foto) também abre a receita */
+    const tap = node => { node.addEventListener("click", () => toggleRec(r.id)); return node; };
+    const pic = photo ? tap(A.el("img", { class: "rimg", src: photo, alt: r.name })) : remote ? tap(remote) : tap(A.h("rimg"));
+    if (remote) remote.addEventListener("error", () => remote.replaceWith(tap(A.h("rimg"))));
     return A.h("rcard",
-      A.editable("rcover", slot, r.name, photo ? A.el("img", { class: "rimg", src: photo, alt: r.name }) : remote || A.h("rimg")),
-      A.btn("rtitle", () => { openRec = openRec === r.id ? null : r.id; A.render(); }, A.el("strong", null, r.name), A.el("small", null, Math.round(s.p) + " g de proteína, " + kc(s.kcal) + " kcal"), A.el("small", { class: "see" }, openRec === r.id ? "Fechar" : "Ver receita")),
+      A.editable("rcover", slot, r.name, pic),
+      A.btn("rtitle", () => toggleRec(r.id), A.el("strong", null, r.name), A.el("small", null, Math.round(s.p) + " g de proteína, " + kc(s.kcal) + " kcal"), A.el("small", { class: "see" }, openRec === r.id ? "Fechar" : "Ver receita")),
       stars(r));
   }
   const tudo = q => A.el("a", { class: "pill wide outlink", href: "https://www.tudogostoso.com.br/busca?q=" + encodeURIComponent(q), target: "_blank", rel: "noopener noreferrer" }, "Ver no TudoGostoso");
@@ -254,7 +263,7 @@ window.Food = (function () {
 
   function recipeDetail(r) {
     const d = dayDoc(), slots = meals().filter(m => r.replaces.includes(m.id));
-    return A.h("panel rdetail", A.el("h3", null, r.name),
+    return A.h("panel rdetail", A.h("food-row", A.el("h3", null, r.name), A.btn("link", () => toggleRec(r.id), "Fechar")),
       A.el("ul", { class: "foods" }, r.items.map(([k, g]) => A.el("li", null, A.h("food-row", A.h("", A.el("strong", null, DB[k].n), A.el("small", null, measure(k, g))))))),
       A.el("ol", { class: "how" }, r.how.map(x => A.el("li", null, x))),
       tudo(r.name), credit(r),
@@ -266,8 +275,9 @@ window.Food = (function () {
   function suggested() {
     if (!recipes().length) return A.h("panel", A.el("p", { class: "hint" }, "Nenhuma receita combina só com o que foi marcado. Refaça o questionário marcando mais alimentos."));
     return GROUPS.map(([g, title]) => {
-      const list = recipes().filter(r => r.group === g), cur = list.find(r => r.id === openRec);
-      return list.length ? [A.el("h3", { class: "cat" }, title), A.h("rgrid", list.map(recipeCard)), cur ? recipeDetail(cur) : null] : null;
+      const list = recipes().filter(r => r.group === g), at = list.findIndex(r => r.id === openRec), cards = list.map(recipeCard);
+      if (at >= 0) cards.splice(Math.min(cards.length, at - at % 2 + 2), 0, recipeDetail(list[at]));
+      return list.length ? [A.el("h3", { class: "cat" }, title), A.h("rgrid", cards)] : null;
     });
   }
 
