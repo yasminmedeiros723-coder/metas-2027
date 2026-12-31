@@ -10,7 +10,8 @@ window.Agenda = (function () {
   const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   const plus = (s, n) => { const d = day(s); d.setDate(d.getDate() + n); return iso(d); };
   const list = t => Object.entries(A.data()).filter(([, d]) => d.t === t).map(([id, d]) => ({ ...d, id }));
-  const area = k => (AREAS.find(a => a[0] === k) || AREAS[4])[1];
+  const areas = () => A.C.agenda.areas || AREAS;
+  const area = k => (areas().find(a => a[0] === k) || areas()[areas().length - 1])[1];
   const short = s => s.slice(8) + "/" + s.slice(5, 7);
   const weekday = s => day(s).toLocaleDateString("pt-BR", { weekday: "long" });
   const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -22,7 +23,7 @@ window.Agenda = (function () {
     list("evt").forEach(e => { if (e.date === date || (e.yearly && e.date <= date && e.date.slice(5) === date.slice(5)))
       out.push({ id: e.id, title: e.title, area: e.area, time: e.time || "", done: (e.done || []).includes(date), src: "evt", yearly: e.yearly }); });
     list("fac").forEach(e => { if (e.date === date) out.push({ id: e.id, title: KINDS[e.kind] + ": " + e.title, area: "faculdade", time: "", done: !!e.done, src: "fac" }); });
-    A.C.goals.forEach(g => { const m = A.data()["m_" + g.id]; if (m && m.prazo === date) out.push({ id: g.id, title: "Prazo da meta: " + g.title, area: "pessoal", time: "", done: !!(A.data()["c_" + g.id] || {}).v, src: "goal" }); });
+    A.C.goals.forEach(g => { const m = A.data()["m_" + g.id]; if (m && !m.gone && m.prazo === date) out.push({ id: g.id, title: "Prazo da meta: " + g.title, area: "pessoal", time: "", done: !!(A.data()["c_" + g.id] || {}).v, src: "goal" }); });
     return out.sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
   }
   function toggle(item, date) {
@@ -102,9 +103,10 @@ window.Agenda = (function () {
   }
   function folders(api) {
     A = api; const t = A.today(), n = onDay(t).filter(x => !x.done).length, p = pending().length;
-    return A.h("folders",
+    const fac = A.C.agenda.fac !== false;
+    return A.h("folders" + (fac ? "" : " two"),
       folder("listras", "Agenda", n ? n + " hoje" : "Nada hoje", () => { sel = t; month = t.slice(0, 7); A.go("agenda"); }),
-      folder("flores", "Faculdade", p ? p + (p === 1 ? " pendência" : " pendências") : "Em dia", () => A.go("faculdade")),
+      fac ? folder("flores", "Faculdade", p ? p + (p === 1 ? " pendência" : " pendências") : "Em dia", () => A.go("faculdade")) : null,
       A.C.food ? folder("xadrez", "Alimentação", window.Food.summary(A), () => A.go("comida")) : null);
   }
 
@@ -124,7 +126,7 @@ window.Agenda = (function () {
     const f = form("evt", [{ k: "title", label: "O que é", kind: "text", req: true, ph: "Ex.: consulta, aniversário" }, { k: "time", label: "Horário (opcional)", kind: "time" },
       { k: "area", label: "Área", kind: "select" }, { k: "yearly", label: "Repete todo ano", kind: "check" }], "Adicionar neste dia",
       v => { A.save(newId("e"), { t: "evt", date: sel, title: v.title, time: v.time, area: v.area || "pessoal", yearly: v.yearly, done: [] }); });
-    if (!f.inputs.area.options.length) { options(f.inputs.area, AREAS); f.inputs.area.value = "pessoal"; }
+    if (!f.inputs.area.options.length) { options(f.inputs.area, areas()); f.inputs.area.value = "pessoal"; }
     if (f.day !== sel) { f.day = sel; f.msg.textContent = ""; }
     const items = onDay(sel), name = cap(first.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }));
     const turned = shown !== month; shown = month;
@@ -140,7 +142,7 @@ window.Agenda = (function () {
       A.btn("cta addevt", () => { f.inputs.title.scrollIntoView({ block: "center" }); f.inputs.title.focus({ preventScroll: true }); }, "Marcar compromisso em " + short(sel)),
       A.h("notebook", tabs, A.h("cover-" + look + " nb-cover", A.h("nb-page" + (turned ? " turn" : ""),
         A.h("cal-head", A.btn("iconbtn", () => move(-1), A.icon("left"), A.el("span", { class: "sr" }, "Mês anterior")), A.el("h3", null, name), A.btn("iconbtn", () => move(1), A.icon("right"), A.el("span", { class: "sr" }, "Próximo mês"))),
-        A.h("grid", cells), A.h("legend", AREAS.map(([k, n]) => A.el("span", null, A.el("i", { class: "a-" + k }), n))),
+        A.h("grid", cells), A.h("legend", areas().map(([k, n]) => A.el("span", null, A.el("i", { class: "a-" + k }), n))),
         A.h("nb-day", A.el("h3", null, (sel === t ? "Hoje, " : cap(weekday(sel)) + ", ") + short(sel)),
           items.length ? A.el("ul", { class: "shop" }, items.map(x => row(x, sel, true))) : A.el("p", { class: "hint" }, "Nada marcado neste dia."), f.node))))
     ];

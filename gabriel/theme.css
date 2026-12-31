@@ -11,3 +11,10 @@ body{background-image:repeating-linear-gradient(115deg,#ffffff05 0 1px,transpare
 .stats b{font-size:36px;color:var(--accent)}.track,.track i{border-radius:0;height:6px}
 .goal{border-left:3px solid var(--accent2)}.goal.done{border-left-color:var(--accent)}
 .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gallery img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px}.gallery figcaption{font-size:11px;color:var(--mute)}
+
+:root{--gingham:repeating-linear-gradient(115deg,#d2704b 0 14px,#7c3f2a 14px 18px,#2c3033 18px 30px)}
+.listras .back,.listras .front,.cover-listras{background:repeating-linear-gradient(115deg,#4f8a73 0 14px,#1f4537 14px 18px,#2c3033 18px 30px)}
+.flores .back,.flores .front,.cover-flores{background:repeating-linear-gradient(90deg,#4a5054 0 2px,#2c3033 2px 14px)}
+.fold .paper{background:#eceeec}.foodcard{border-left:3px solid var(--accent2)}
+.a-treino{background:#d2704b!important}.a-casa{background:#c99a3b!important}.a-saude{background:#e58aa0!important}.a-renda{background:#6aa9d0!important}.a-pessoal{background:#a98bc4!important}
+.nb-day{background:var(--surface)!important}.agday.sel,.mtab.on{color:var(--on-accent)}

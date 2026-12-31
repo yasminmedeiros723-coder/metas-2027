@@ -161,3 +161,10 @@ td.mcell{padding:0}.mrow{display:flex;align-items:center;gap:8px;width:100%;padd
 .nb-page{transform-origin:left}
 .nb-day{margin:16px -12px -14px;padding:16px 12px 14px;border-top:2px dashed var(--line);background:repeating-linear-gradient(#0000 0 31px,#d5808d33 31px 32px);border-radius:0 0 12px 6px}
 .folders{margin-bottom:14px}.nb-day input,.nb-day select{background:var(--surface)}
+
+.folders.two{grid-template-columns:1fr 1fr;gap:18px;padding:0 24px}
+.link.danger{display:block;margin:28px auto 0;color:var(--warn)}
+.quiz fieldset{border:0;padding:0;margin:0 0 16px;min-width:0}.quiz legend{font-weight:700;font-size:13px;margin-bottom:8px;padding:0}
+.qchips{display:flex;flex-wrap:wrap;gap:8px}.qchip{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:99px;padding:8px 12px;font-size:13px}
+.qchip input{width:18px;height:18px;accent-color:var(--accent);margin:0}.qchip:has(input:checked){background:var(--surface2);border-color:var(--accent);font-weight:700}
+.quiz textarea{border-color:var(--line)}

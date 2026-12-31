@@ -187,7 +187,8 @@
     return { p, text, steps, months, late, prazo: m.prazo, prio: m.prio != null ? m.prio : !!g.prio,
       status: p >= 1 ? "Concluída" : late ? "Prazo vencido" : p > 0 ? "Em andamento" : "A começar" };
   }
-  const yearProgress = () => C.goals.reduce((a, g) => a + goalInfo(g).p, 0) / C.goals.length;
+  const goals = () => C.goals.filter(g => !meta(g.id).gone);
+  const yearProgress = () => goals().reduce((a, g) => a + goalInfo(g).p, 0) / Math.max(1, goals().length);
 
   /* ---------- componentes ---------- */
   function ring(v, size, label) {
@@ -262,7 +263,7 @@
     const hr = new Date().getHours(), hi = hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite";
     const date = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
     const quote = C.quotes[Math.floor(day(today()) / 864e5) % C.quotes.length];
-    const prio = C.goals.filter(g => goalInfo(g).prio);
+    const prio = goals().filter(g => goalInfo(g).prio);
     const nxt = nextRewards().slice(0, 3);
     return [
       el("header", { class: "hero" }, editable("cover", "capa", "capa inicial", art("capa", "hero")),
@@ -350,7 +351,7 @@
   function unlocked() {
     const out = [];
     rewards().forEach(r => r.list.forEach(x => x.on && out.push({ date: x.date, text: "Liberado: " + x.label })));
-    C.goals.forEach(g => { const c = data["c_" + g.id]; if (c && c.v) out.push({ date: c.date, text: "Meta concluída: " + g.title }); });
+    goals().forEach(g => { const c = data["c_" + g.id]; if (c && c.v) out.push({ date: c.date, text: "Meta concluída: " + g.title }); });
     return out.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   }
   function timeline() {
@@ -551,7 +552,8 @@
 
   function viewGoals() {
     return [head("Metas de 2027", "Toque em um cartão para ver etapas, prazo e foto de capa."),
-      C.categories.map(cat => [el("h3", { class: "cat" }, cat), h("goals", C.goals.filter(g => g.cat === cat).map(g => goalCard(g)))])];
+      C.categories.map(cat => [el("h3", { class: "cat" }, cat), h("goals", goals().filter(g => g.cat === cat).map(g => goalCard(g)))]),
+      C.goals.some(g => meta(g.id).gone) ? h("panel", el("h3", null, "Metas excluídas"), el("ul", { class: "shop" }, C.goals.filter(g => meta(g.id).gone).map(g => el("li", null, h("shop-txt", el("span", null, g.title)), btn("pill", () => setMeta(g.id, { gone: false }), "Trazer de volta"))))) : null];
   }
 
   function viewWins() {
@@ -695,6 +697,15 @@
     })), !all && list.length > 10 ? btn("pill wide", () => { sheet.all = true; renderSheet(); }, "Ver todos (" + list.length + ")") : null];
   }
 
+  function removeGoal(g) {
+    let armed = false;
+    const b = btn("link danger", () => {
+      if (!ready()) return;
+      if (!armed) { armed = true; b.textContent = "Toque de novo para excluir"; setTimeout(() => { armed = false; b.textContent = "Excluir meta"; }, 3500); return; }
+      closeSheet(); setMeta(g.id, { gone: true });
+    }, "Excluir meta");
+    return b;
+  }
   const stepForms = {};
   function goalSheet(g) {
     const i = goalInfo(g);
@@ -719,7 +730,8 @@
         btn("step", () => { if (s.key) save("c_" + s.key, { t: "check", v: !s.on, date: today() }); else { const p = meta(g.id).passos.slice(); p[s.own] = { ...p[s.own], ok: !s.on }; setMeta(g.id, { passos: p }); } }, h("habit-mark", s.on ? icon("check") : null), el("span", null, s.label)),
         s.own != null ? btn("link", () => setMeta(g.id, { passos: meta(g.id).passos.filter((x, n) => n !== s.own) }), "Remover") : null))) : el("p", { class: "hint" }, "Divida a meta em passos pequenos."),
       stepForms[g.id].f,
-      h("field", el("label", { for: "prazo_" + g.id }, "Prazo"), date)];
+      h("field", el("label", { for: "prazo_" + g.id }, "Prazo"), date),
+      removeGoal(g)];
   }
   async function setCover(slot, input) {
     if (!input.files[0] || !ready()) return;
@@ -790,7 +802,7 @@
     if (!ready()) return;
     const now = [];
     rewards().forEach(r => r.list.forEach(x => x.on && now.push([x.key, x.label])));
-    C.goals.forEach(g => goalInfo(g).p >= 1 && now.push(["g_" + g.id, g.title]));
+    goals().forEach(g => goalInfo(g).p >= 1 && now.push(["g_" + g.id, g.title]));
     let seen; seen = lsGet(SEEN);
     const fresh = seen ? now.filter(x => !seen.includes(x[0])) : silent ? [] : now;
     try { localStorage.setItem(SEEN, JSON.stringify([...new Set([...(seen || []), ...now.map(x => x[0])])])); } catch (e) { /* só a animação depende disso */ }
@@ -809,7 +821,7 @@
   if (C.food) VIEWS.comida = [() => window.Food.view(foodApi), null, "Alimentação"];
   if (C.agenda) {
     const { inicio, ...rest } = VIEWS; Object.keys(VIEWS).forEach(k => delete VIEWS[k]);
-    Object.assign(VIEWS, { inicio, agenda: [() => window.Agenda.view(foodApi), "cal", "Agenda"] }, rest, { faculdade: [() => window.Agenda.facView(foodApi), null, "Faculdade"] });
+    Object.assign(VIEWS, { inicio, agenda: [() => window.Agenda.view(foodApi), "cal", "Agenda"] }, rest, C.agenda.fac === false ? {} : { faculdade: [() => window.Agenda.facView(foodApi), null, "Faculdade"] });
   }
   function go(t) { tab = t; closeSheet(); render(); window.scrollTo(0, 0); $("main").classList.remove("enter"); void $("main").offsetWidth; $("main").classList.add("enter"); }
   function render() {

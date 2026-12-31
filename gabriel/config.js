@@ -3,6 +3,8 @@ window.CONFIG = (function () {
   const C1 = "Corpo", C2 = "Mente e criação", C3 = "Nossa vida";
   return {
     id: "gabriel", name: "Gabriel",
+    agenda: { fac: false, areas: [["treino", "Treino"], ["saude", "Saúde"], ["casa", "Casa"], ["renda", "Trabalho"], ["pessoal", "Pessoal"]] },
+    food: { quiz: true, male: true, kcal: 2000, budget: 0, pantry: [] },
     art: makeArt(["#24272a", "#1f3d33", "#9aa09d", "#c4623f", "#3a3f42"], "bold"),
     quotes: ["Treino feito é treino que conta.", "Disciplina primeiro, o resto acompanha.", "Um capítulo, um round, um traço.", "Evolução se mede em semanas, não em um dia.", "Volte amanhã e faça de novo.", "Constância vence intensidade.", "Seu próximo nível começa no básico."],
     habits: [{ k: "ingles", label: "15 minutos de inglês" }, { k: "desenho", label: "15 minutos de desenho" }],

@@ -36,7 +36,7 @@
     medal: "M12 9a6 6 0 1 0 .01 0M9 3l3 6 3-6M12 13v4", plus: "M12 5v14M5 12h14", x: "M6 6l12 12M18 6 6 18",
     lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3", check: "M5 12l5 5 9-10", star: "M12 4l2.4 5 5.4.7-4 3.800 1 5.500-4.800-2.700-4.800 2.700 1-5.500-4-3.800 5.400-.7z",
     gear: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4", camera: "M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 .01 0",
-    flame: "M12 3c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z", left: "M14 6l-6 6 6 6", right: "M10 6l6 6-6 6"
+    flame: "M12 3c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z", left: "M14 6l-6 6 6 6", right: "M10 6l6 6-6 6", cal: "M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17h.01M12 17h.01"
   };
   const icon = n => el("svg", { viewBox: "0 0 24 24", class: "ico", "aria-hidden": "true" }, el("path", { d: PATHS[n] }));
   const btn = (cls, fn, ...k) => el("button", { type: "button", class: cls, onclick: fn }, ...k);
@@ -187,7 +187,8 @@
     return { p, text, steps, months, late, prazo: m.prazo, prio: m.prio != null ? m.prio : !!g.prio,
       status: p >= 1 ? "Concluída" : late ? "Prazo vencido" : p > 0 ? "Em andamento" : "A começar" };
   }
-  const yearProgress = () => C.goals.reduce((a, g) => a + goalInfo(g).p, 0) / C.goals.length;
+  const goals = () => C.goals.filter(g => !meta(g.id).gone);
+  const yearProgress = () => goals().reduce((a, g) => a + goalInfo(g).p, 0) / Math.max(1, goals().length);
 
   /* ---------- componentes ---------- */
   function ring(v, size, label) {
@@ -262,14 +263,16 @@
     const hr = new Date().getHours(), hi = hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite";
     const date = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
     const quote = C.quotes[Math.floor(day(today()) / 864e5) % C.quotes.length];
-    const prio = C.goals.filter(g => goalInfo(g).prio);
+    const prio = goals().filter(g => goalInfo(g).prio);
     const nxt = nextRewards().slice(0, 3);
     return [
       el("header", { class: "hero" }, editable("cover", "capa", "capa inicial", art("capa", "hero")),
         btn("iconbtn gear", () => openSheet({ kind: "settings" }), icon("gear"), el("span", { class: "sr" }, "Backup e instalação")),
         h("hero-txt", el("p", null, date.charAt(0).toUpperCase() + date.slice(1)), el("h1", null, hi + ", " + C.name), el("em", null, quote))),
       waiting() ? h("panel countdown", el("h3", null, countdown()), el("p", { class: "hint" }, "Tudo passa a contar em 01/01/2027. Até lá, vocês podem escolher capas, etapas e prazos.")) : null,
+      C.agenda ? window.Agenda.todayBlock(foodApi) : null,
       h("year", ring(yearProgress(), 132, "de 2027"), C.homeStat(api, el, { habitDays, streak, goalInfo })),
+      C.agenda ? window.Agenda.folders(foodApi) : C.food ? window.Food.card(foodApi) : null,
       costPanel(),
       head("Metas em foco", "Toque na estrela de uma meta para trazê-la aqui."),
       prio.length ? h("focus", prio.map(g => goalCard(g, true))) : empty("Nenhuma meta em foco.", "Escolher metas", () => go("metas")),
@@ -348,7 +351,7 @@
   function unlocked() {
     const out = [];
     rewards().forEach(r => r.list.forEach(x => x.on && out.push({ date: x.date, text: "Liberado: " + x.label })));
-    C.goals.forEach(g => { const c = data["c_" + g.id]; if (c && c.v) out.push({ date: c.date, text: "Meta concluída: " + g.title }); });
+    goals().forEach(g => { const c = data["c_" + g.id]; if (c && c.v) out.push({ date: c.date, text: "Meta concluída: " + g.title }); });
     return out.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   }
   function timeline() {
@@ -549,7 +552,8 @@
 
   function viewGoals() {
     return [head("Metas de 2027", "Toque em um cartão para ver etapas, prazo e foto de capa."),
-      C.categories.map(cat => [el("h3", { class: "cat" }, cat), h("goals", C.goals.filter(g => g.cat === cat).map(g => goalCard(g)))])];
+      C.categories.map(cat => [el("h3", { class: "cat" }, cat), h("goals", goals().filter(g => g.cat === cat).map(g => goalCard(g)))]),
+      C.goals.some(g => meta(g.id).gone) ? h("panel", el("h3", null, "Metas excluídas"), el("ul", { class: "shop" }, C.goals.filter(g => meta(g.id).gone).map(g => el("li", null, h("shop-txt", el("span", null, g.title)), btn("pill", () => setMeta(g.id, { gone: false }), "Trazer de volta"))))) : null];
   }
 
   function viewWins() {
@@ -693,6 +697,15 @@
     })), !all && list.length > 10 ? btn("pill wide", () => { sheet.all = true; renderSheet(); }, "Ver todos (" + list.length + ")") : null];
   }
 
+  function removeGoal(g) {
+    let armed = false;
+    const b = btn("link danger", () => {
+      if (!ready()) return;
+      if (!armed) { armed = true; b.textContent = "Toque de novo para excluir"; setTimeout(() => { armed = false; b.textContent = "Excluir meta"; }, 3500); return; }
+      closeSheet(); setMeta(g.id, { gone: true });
+    }, "Excluir meta");
+    return b;
+  }
   const stepForms = {};
   function goalSheet(g) {
     const i = goalInfo(g);
@@ -717,7 +730,8 @@
         btn("step", () => { if (s.key) save("c_" + s.key, { t: "check", v: !s.on, date: today() }); else { const p = meta(g.id).passos.slice(); p[s.own] = { ...p[s.own], ok: !s.on }; setMeta(g.id, { passos: p }); } }, h("habit-mark", s.on ? icon("check") : null), el("span", null, s.label)),
         s.own != null ? btn("link", () => setMeta(g.id, { passos: meta(g.id).passos.filter((x, n) => n !== s.own) }), "Remover") : null))) : el("p", { class: "hint" }, "Divida a meta em passos pequenos."),
       stepForms[g.id].f,
-      h("field", el("label", { for: "prazo_" + g.id }, "Prazo"), date)];
+      h("field", el("label", { for: "prazo_" + g.id }, "Prazo"), date),
+      removeGoal(g)];
   }
   async function setCover(slot, input) {
     if (!input.files[0] || !ready()) return;
@@ -788,7 +802,7 @@
     if (!ready()) return;
     const now = [];
     rewards().forEach(r => r.list.forEach(x => x.on && now.push([x.key, x.label])));
-    C.goals.forEach(g => goalInfo(g).p >= 1 && now.push(["g_" + g.id, g.title]));
+    goals().forEach(g => goalInfo(g).p >= 1 && now.push(["g_" + g.id, g.title]));
     let seen; seen = lsGet(SEEN);
     const fresh = seen ? now.filter(x => !seen.includes(x[0])) : silent ? [] : now;
     try { localStorage.setItem(SEEN, JSON.stringify([...new Set([...(seen || []), ...now.map(x => x[0])])])); } catch (e) { /* só a animação depende disso */ }
@@ -799,8 +813,16 @@
     document.body.append(box); box.querySelector("button").focus();
   }
 
+  /* ---------- alimentação (só nos apps que têm CONFIG.food) ---------- */
+  const foodApi = { C, br, editable: (c, s, n, node) => editable(c, s, n, node), cover: s => coverDoc(s), el, h, btn, icon, head, num, brl: v => brl(v), pct, today, save, ready, initial: () => initial(), all: t => allEntries(t), data: () => data, render: () => render(), go: t => go(t) };
+
   /* ---------- navegação ---------- */
   const VIEWS = { inicio: [viewHome, "home", "Início"], habitos: [viewHabits, "habit", "Hábitos"], evolucao: [viewEvo, "chart", "Evolução"], metas: [viewGoals, "target", "Metas"], conquistas: [viewWins, "medal", "Prêmios"] };
+  if (C.food) VIEWS.comida = [() => window.Food.view(foodApi), null, "Alimentação"];
+  if (C.agenda) {
+    const { inicio, ...rest } = VIEWS; Object.keys(VIEWS).forEach(k => delete VIEWS[k]);
+    Object.assign(VIEWS, { inicio, agenda: [() => window.Agenda.view(foodApi), "cal", "Agenda"] }, rest, C.agenda.fac === false ? {} : { faculdade: [() => window.Agenda.facView(foodApi), null, "Faculdade"] });
+  }
   function go(t) { tab = t; closeSheet(); render(); window.scrollTo(0, 0); $("main").classList.remove("enter"); void $("main").offsetWidth; $("main").classList.add("enter"); }
   function render() {
     const keep = document.activeElement && document.activeElement.id, y = window.scrollY, inMain = keep && $("main").contains($(keep));
@@ -812,7 +834,7 @@
     window.scrollTo(0, y);
   }
 
-  Object.entries(VIEWS).forEach(([k, v]) => $("nav").append(el("button", { type: "button", "data-k": k, onclick: () => go(k) }, icon(v[1]), el("span", null, v[2]))));
+  Object.entries(VIEWS).filter(([, v]) => v[1]).forEach(([k, v]) => $("nav").append(el("button", { type: "button", "data-k": k, onclick: () => go(k) }, icon(v[1]), el("span", null, v[2]))));
   $("fab").append(icon("plus"), el("span", null, "Registrar"));
   $("fab").addEventListener("click", () => openSheet({ kind: "menu" }));
   $("close").append(icon("x")); $("close").addEventListener("click", closeSheet);

@@ -20,3 +20,8 @@ body{background-image:radial-gradient(#d5808d26 1px,transparent 1px);background-
 .foodtabs~.panel:first-of-type,.meal{border-top:5px solid #e9a9b2}
 .meal.done{border-top-color:var(--accent)}
 .stars .on{color:var(--done)}
+
+/* o cartão acompanha o arco da foto, sem sobra clara nos cantos */
+.focus .goal,.goals>.slot:nth-child(3n+1) .goal{border-radius:120px 120px var(--radius) var(--radius)}
+.focus .slot.card>.edit{top:156px}.goals>.slot:nth-child(3n+1)>.edit{top:126px}
+.focus{scrollbar-width:none}.focus::-webkit-scrollbar{display:none}
