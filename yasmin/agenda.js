@@ -113,6 +113,7 @@ window.Agenda = (function () {
     const items = onDay(sel), name = cap(first.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }));
     return [
       A.head("Agenda", "Toque em um dia para ver ou adicionar."),
+      A.btn("cta addevt", () => { f.inputs.title.scrollIntoView({ block: "center" }); f.inputs.title.focus({ preventScroll: true }); }, "Marcar compromisso em " + short(sel)),
       A.h("panel cal", A.h("cal-head", A.btn("iconbtn", () => move(-1), A.icon("left"), A.el("span", { class: "sr" }, "Mês anterior")), A.el("h3", null, name), A.btn("iconbtn", () => move(1), A.icon("right"), A.el("span", { class: "sr" }, "Próximo mês"))),
         A.h("grid", cells), A.h("legend", AREAS.map(([k, n]) => A.el("span", null, A.el("i", { class: "a-" + k }), n)))),
       A.h("panel", A.el("h3", null, (sel === t ? "Hoje, " : cap(weekday(sel)) + ", ") + short(sel)),
