@@ -1,11 +1,22 @@
 @font-face{font-family:Fraunces;src:url(fraunces-latin-400-normal.woff2);font-weight:400}@font-face{font-family:Fraunces;src:url(fraunces-latin-600-normal.woff2);font-weight:600}
 @font-face{font-family:Manrope;src:url(manrope-latin-400-normal.woff2);font-weight:400}@font-face{font-family:Manrope;src:url(manrope-latin-700-normal.woff2);font-weight:700}
 :root{color-scheme:light;--display:Fraunces,Georgia,serif;--body:Manrope,system-ui,sans-serif;
---bg:#f6f2ea;--surface:#fffcf6;--surface2:#ece3d3;--ink:#33251b;--mute:#766657;--line:#dfd3bf;
---accent:#59602f;--on-accent:#fbf8f0;--accent2:#a07757;--on-accent2:#fff;--done:#4a3426;--on-done:#f8f1e5;--warn:#9c3d24;
---nav:#3f2d22;--on-nav:#f6efe3;--nav-on:#e4d5bb;--on-nav-on:#33251b;--shade:#2b1c12d9;
---radius:18px;--hero-radius:0 0 140px 0;--medal:99px 99px 18px 18px;--bar:99px;--cell:50%;--photo:99px 99px 12px 12px;--nav-radius:99px}
-body{background-image:radial-gradient(#8a6a4a14 1px,transparent 1px);background-size:14px 14px}
+--bg:#fbf5ee;--surface:#fffdf9;--surface2:#f9e3e4;--ink:#333a1c;--mute:#6c6851;--line:#eed5d2;
+--accent:#5a6822;--on-accent:#fdfaf0;--accent2:#d5808d;--on-accent2:#33101a;--done:#a5455b;--on-done:#fff6f4;--warn:#9c2f3c;
+--nav:#414d1f;--on-nav:#fbf3e9;--nav-on:#f3c4ca;--on-nav-on:#333a1c;--shade:#30391ad9;
+--radius:18px;--hero-radius:0 0 140px 0;--medal:99px 99px 18px 18px;--bar:99px;--cell:50%;--photo:99px 99px 12px 12px;--nav-radius:99px;
+--gingham:linear-gradient(90deg,#d5808d66 50%,transparent 0) 0 0/16px 16px,linear-gradient(#d5808d66 50%,transparent 0) 0 0/16px 16px #fdeeee}
+body{background-image:radial-gradient(#d5808d26 1px,transparent 1px);background-size:14px 14px}
 .hero h1{font-weight:400}.hero em{font-family:var(--display)}
 .focus .goal>.art,.goals>.slot:nth-child(3n+1) .goal>.art{border-radius:120px 120px 0 0}
 .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+
+.year{position:relative;margin:0 -16px;padding:34px 20px 4px}
+.year:before{content:"";position:absolute;left:0;right:0;top:0;height:16px;background:repeating-linear-gradient(90deg,#e9a9b2 0 18px,#fdeeee 18px 36px)}
+.year:after{content:"";position:absolute;left:0;right:0;top:16px;height:9px;background:radial-gradient(circle at 9px 0,#e9a9b2 9px,#0000 9.5px) 0 0/36px 9px repeat-x,radial-gradient(circle at 9px 0,#fdeeee 9px,#0000 9.5px) 18px 0/36px 9px repeat-x}
+.head h2,h3,.cat{color:var(--accent)}
+.foodcard{border:9px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,var(--gingham) border-box}
+.rimg:not(img){background:var(--gingham)}
+.foodtabs~.panel:first-of-type,.meal{border-top:5px solid #e9a9b2}
+.meal.done{border-top-color:var(--accent)}
+.stars .on{color:var(--done)}

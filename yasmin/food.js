@@ -32,6 +32,7 @@ window.Food = (function () {
     ricota: F("Ricota", 140, 12.6, "cremoso", 20, "colher de sopa", "colheres de sopa"),
     maionese: F("Maionese", 302, .6, "cremoso", 12, "colher de sopa", "colheres de sopa"),
     molhos: F("Ketchup e mostarda", 100, 1, "molho", 15, "colher de sopa", "colheres de sopa", { est: 1 }),
+    grego: F("Iogurte grego", 120, 6, "lacteo", 100, "pote", "potes", { est: 1, buy: "pote" }),
     pudim: F("Pudim diet com leite desnatado", 56, 2.8, "doce", 125, "porção", "porções", { est: 1, buy: "pudim" })
   };
   const WD = [["1.2", "Sedentária (quase sempre sentada)"], ["1.375", "Leve (1 a 3 treinos por semana)"], ["1.55", "Moderada (3 a 5 treinos por semana)"]];
@@ -155,6 +156,7 @@ window.Food = (function () {
   }
   function amount(k, g) {
     const f = DB[k];
+    if (f.buy === "pote") return Math.ceil(g / f.ug) + " potes";
     if (f.buy === "un") return Math.ceil(g / f.ug) + " un";
     if (f.buy === "fatias") return Math.ceil(g / f.ug) + " fatias";
     if (f.buy === "pudim") { const n = Math.ceil(g / f.ug); return Math.ceil(n / 4) + " cx e " + A.num(Math.ceil(n / 10)) + " L de leite"; }

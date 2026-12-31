@@ -3,7 +3,7 @@ window.CONFIG = (function () {
   const C1 = "Carreira", C2 = "Bem-estar", C3 = "Casa, dinheiro e experiências";
   return {
     id: "yasmin", name: "Yasmin", weightTarget: 65,
-    art: makeArt(["#d9c7a8", "#c4ab87", "#6f7248", "#4a3426", "#f5efe4"], "soft"),
+    art: makeArt(["#f2c9cd", "#dc929d", "#77833a", "#47531f", "#fcf3ea"], "soft"),
     quotes: ["Um passo de cada vez também é caminho.", "Construa hoje um pedaço da vida que você desenhou.", "Constância vale mais que pressa.", "Cuidar de você também faz parte do projeto.", "Independência se constrói em camadas.", "O que é pequeno hoje sustenta o que vem depois.", "Comece pelo que cabe no seu dia."],
     habits: [{ k: "ingles", label: "Estudar inglês" }, { k: "redes", label: "TikTok e Instagram até 1h cada" }, { k: "doce", label: "Dia sem doce" }, { k: "refri", label: "Dia sem refrigerante" }, { k: "natural", label: "Usei o cabelo natural" }],
     logs: {
@@ -17,7 +17,7 @@ window.CONFIG = (function () {
       kcal: 1500, budget: 200, pantry: ["arroz", "feijao", "moida"],
       meals: [
         { id: "cafe", name: "Café da manhã", time: "07:30", options: [{ name: "Crepioca", items: [["ovo", 50], ["goma", 30], ["mozarela", 30], ["melancia", 200]] }] },
-        { id: "lanche1", name: "Lanche da manhã", options: [{ name: "Fruta", items: [["melao", 200]] }] },
+        { id: "lanche1", name: "Lanche da manhã", options: [{ name: "Fruta", items: [["melao", 200]] }, { name: "Iogurte grego com fruta", items: [["grego", 100], ["melao", 150]] }] },
         { id: "almoco", name: "Almoço", time: "12:00", options: [{ name: "Prato", items: [["arroz", 100], ["feijao", 80], ["moida", 100], ["cabotia", 100]] }] },
         { id: "lanche2", name: "Lanche da tarde", time: "15:30", options: [{ name: "Sanduíche natural", items: [["pao", 50], ["frango", 60], ["requeijao", 20]] }, { name: "Rap10 de frango", items: [["rap10", 40], ["frango", 60], ["requeijao", 20], ["cenoura", 34]] }] },
         { id: "jantar", name: "Jantar", options: [{ name: "Rap10", items: [["rap10", 40], ["moida", 60], ["mozarela", 20], ["alface", 20], ["maionese", 12], ["molhos", 20]] }, { name: "Arroz e carne", items: [["arroz", 100], ["feijao", 80], ["moida", 100], ["cenouracoz", 100]] }] },
