@@ -1,7 +1,7 @@
 /* Agenda e Faculdade (só nos apps com CONFIG.agenda). Tudo fica no aparelho. */
 window.Agenda = (function () {
   "use strict";
-  let A, sel = null, month = null, ftab = "datas";
+  let A, sel = null, month = null, shown = null, ftab = "datas";
   const AREAS = [["faculdade", "Faculdade"], ["saude", "Saúde"], ["casa", "Casa"], ["renda", "Trabalho e renda"], ["pessoal", "Pessoal"]];
   const KINDS = { entrega: "Entrega", prova: "Prova" };
   const forms = {};
@@ -92,7 +92,23 @@ window.Agenda = (function () {
       next.length ? [A.el("h3", { class: "sub" }, "Próximos dias"), A.el("ul", { class: "upnext" }, next.map(x => A.el("li", null, A.el("time", null, short(x.date)), A.el("span", null, x.title))))] : null);
   }
 
-  /* ---------- tela da agenda ---------- */
+  /* ---------- pastas do Início ---------- */
+  function folder(look, name, status, go) {
+    const b = A.btn("folder " + look, () => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+      b.classList.add("open"); setTimeout(go, 380);
+    }, A.h("fold", A.el("i", { class: "back" }), A.el("i", { class: "paper" }), A.el("i", { class: "front" })), A.el("strong", null, name), A.el("small", null, status));
+    return b;
+  }
+  function folders(api) {
+    A = api; const t = A.today(), n = onDay(t).filter(x => !x.done).length, p = pending().length;
+    return A.h("folders",
+      folder("listras", "Agenda", n ? n + " hoje" : "Nada hoje", () => { sel = t; month = t.slice(0, 7); A.go("agenda"); }),
+      folder("flores", "Faculdade", p ? p + (p === 1 ? " pendência" : " pendências") : "Em dia", () => A.go("faculdade")),
+      A.C.food ? folder("xadrez", "Alimentação", window.Food.summary(A), () => A.go("comida")) : null);
+  }
+
+  /* ---------- tela da agenda (caderno) ---------- */
   function view(api) {
     A = api; const t = A.today();
     sel = sel || t; month = month || sel.slice(0, 7);
@@ -111,25 +127,27 @@ window.Agenda = (function () {
     if (!f.inputs.area.options.length) { options(f.inputs.area, AREAS); f.inputs.area.value = "pessoal"; }
     if (f.day !== sel) { f.day = sel; f.msg.textContent = ""; }
     const items = onDay(sel), name = cap(first.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }));
+    const turned = shown !== month; shown = month;
+    const tabs = A.h("mtabs", Array.from({ length: 12 }, (_, i) => {
+      const k = y + "-" + pad(i + 1), label = cap(new Date(y, i, 1, 12).toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""));
+      return A.el("button", { type: "button", id: "mt" + (i + 1), class: "mtab" + (k === month ? " on" : ""), "aria-pressed": String(k === month), "aria-label": label + " de " + y,
+        onclick: () => { month = k; sel = k === t.slice(0, 7) ? t : k + "-01"; A.render(); } }, label);
+    }));
+    requestAnimationFrame(() => { const on = tabs.querySelector(".on"); if (on) tabs.scrollLeft = on.offsetLeft - tabs.clientWidth / 2 + on.offsetWidth / 2; });
+    const look = ["listras", "xadrez", "flores"][(m - 1) % 3];
     return [
       A.head("Agenda", "Toque em um dia para ver ou adicionar."),
       A.btn("cta addevt", () => { f.inputs.title.scrollIntoView({ block: "center" }); f.inputs.title.focus({ preventScroll: true }); }, "Marcar compromisso em " + short(sel)),
-      A.h("panel cal", A.h("cal-head", A.btn("iconbtn", () => move(-1), A.icon("left"), A.el("span", { class: "sr" }, "Mês anterior")), A.el("h3", null, name), A.btn("iconbtn", () => move(1), A.icon("right"), A.el("span", { class: "sr" }, "Próximo mês"))),
-        A.h("grid", cells), A.h("legend", AREAS.map(([k, n]) => A.el("span", null, A.el("i", { class: "a-" + k }), n)))),
-      A.h("panel", A.el("h3", null, (sel === t ? "Hoje, " : cap(weekday(sel)) + ", ") + short(sel)),
-        items.length ? A.el("ul", { class: "shop" }, items.map(x => row(x, sel, true))) : A.el("p", { class: "hint" }, "Nada marcado neste dia."), f.node)
+      A.h("notebook", tabs, A.h("cover-" + look + " nb-cover", A.h("nb-page" + (turned ? " turn" : ""),
+        A.h("cal-head", A.btn("iconbtn", () => move(-1), A.icon("left"), A.el("span", { class: "sr" }, "Mês anterior")), A.el("h3", null, name), A.btn("iconbtn", () => move(1), A.icon("right"), A.el("span", { class: "sr" }, "Próximo mês"))),
+        A.h("grid", cells), A.h("legend", AREAS.map(([k, n]) => A.el("span", null, A.el("i", { class: "a-" + k }), n))),
+        A.h("nb-day", A.el("h3", null, (sel === t ? "Hoje, " : cap(weekday(sel)) + ", ") + short(sel)),
+          items.length ? A.el("ul", { class: "shop" }, items.map(x => row(x, sel, true))) : A.el("p", { class: "hint" }, "Nada marcado neste dia."), f.node))))
     ];
   }
 
   /* ---------- faculdade ---------- */
   const pending = () => list("fac").filter(e => !e.done).sort((a, b) => a.date.localeCompare(b.date));
-  function facCard(api) {
-    A = api; const p = pending(), nx = p.find(e => e.date >= A.today());
-    return A.btn("panel foodcard", () => A.go("faculdade"),
-      A.h("foodcard-top", A.el("h3", null, "Faculdade"), A.icon("right")),
-      A.el("p", null, A.el("b", null, p.length), p.length === 1 ? " pendência" : " pendências"),
-      A.el("p", { class: "hint" }, nx ? "Próxima: " + nx.title + ", " + short(nx.date) : "Nenhuma data marcada."));
-  }
   function facView(api) {
     A = api; const t = A.today();
     const mats = list("mat").sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")), items = list("fac").sort((a, b) => a.date.localeCompare(b.date));
@@ -166,5 +184,5 @@ window.Agenda = (function () {
     }
     return [A.head("Faculdade", "Entregas, provas e notas. O material de estudo continua no Notion."), tabs, body];
   }
-  return { view, todayBlock, facCard, facView };
+  return { view, todayBlock, folders, facView };
 })();

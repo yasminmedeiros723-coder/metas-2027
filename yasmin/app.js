@@ -271,7 +271,7 @@
       waiting() ? h("panel countdown", el("h3", null, countdown()), el("p", { class: "hint" }, "Tudo passa a contar em 01/01/2027. Até lá, vocês podem escolher capas, etapas e prazos.")) : null,
       C.agenda ? window.Agenda.todayBlock(foodApi) : null,
       h("year", ring(yearProgress(), 132, "de 2027"), C.homeStat(api, el, { habitDays, streak, goalInfo })),
-      C.agenda ? h("duo", window.Agenda.facCard(foodApi), C.food ? window.Food.card(foodApi) : null) : C.food ? window.Food.card(foodApi) : null,
+      C.agenda ? window.Agenda.folders(foodApi) : C.food ? window.Food.card(foodApi) : null,
       costPanel(),
       head("Metas em foco", "Toque na estrela de uma meta para trazê-la aqui."),
       prio.length ? h("focus", prio.map(g => goalCard(g, true))) : empty("Nenhuma meta em foco.", "Escolher metas", () => go("metas")),

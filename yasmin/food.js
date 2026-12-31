@@ -88,6 +88,11 @@ window.Food = (function () {
       A.el("p", { class: "hint" }, t.meals + " de " + C.food.meals.length + " refeições registradas" + (old ? ". Falta o cálculo deste mês." : "")));
   }
 
+  function summary(api) {
+    A = api; C = api.C;
+    return kc(totals().done.kcal) + " de " + target() + " kcal";
+  }
+
   /* ---------- hoje ---------- */
   function mealPanel(meal) {
     const d = dayDoc(), o = chosen(meal, d), list = mealItems(meal, d), done = d.done.includes(meal.id);
@@ -268,5 +273,5 @@ window.Food = (function () {
       A.h("foodtabs", parts.map(([k, label]) => A.btn("pill small" + (part === k ? " on" : ""), () => { part = k; open = null; msg = ""; paying = false; limit = false; A.render(); }, label))),
       parts.find(x => x[0] === part)[2]()];
   }
-  return { view, card };
+  return { summary, view, card };
 })();
