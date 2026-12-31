@@ -17,7 +17,7 @@ window.Food = (function () {
     batata: F("Batata-doce cozida", 77, .6, "carbo", 40, "rodela grossa", "rodelas grossas"),
     cuscuz: F("Cuscuz de milho", 113, 2.2, "carbo", 30, "colher de sopa", "colheres de sopa"),
     feijao: F("Feijão carioca", 76, 4.8, "feijao", 80, "concha pequena", "conchas pequenas"),
-    moida: F("Carne moída (acém) pronta", 212, 26.7, "prot", 25, "colher de sopa", "colheres de sopa"),
+    moida: F("Carne moída (acém) pronta", 212, 26.7, "prot", 25, "colher de sopa", "colheres de sopa", { raw: .7 }),
     patinho: F("Bife de patinho grelhado", 219, 35.9, "prot", 100, "bife médio", "bifes médios"),
     frango: F("Frango desfiado", 163, 31.5, "prot", 20, "colher de sopa", "colheres de sopa"),
     atum: F("Atum em lata (óleo)", 166, 26.2, "prot", 20, "colher de sopa", "colheres de sopa"),
@@ -39,8 +39,9 @@ window.Food = (function () {
   const MIN_KCAL = 1200;
   let A, C, part = "hoje", open = null, msg = "";
 
+  const rawG = (k, g) => Math.round(g / DB[k].raw / 5) * 5;
   const half = x => Math.max(.5, Math.round(x * 2) / 2);
-  const measure = (k, g) => { const f = DB[k], n = half(g / f.ug); return A.num(n) + " " + (n > 1 ? f.u2 : f.u1) + " (" + A.num(g) + " g)"; };
+  const measure = (k, g) => { const f = DB[k], n = half(g / f.ug); return A.num(n) + " " + (n > 1 ? f.u2 : f.u1) + " (" + A.num(g) + " g" + (f.raw ? " pronta, cerca de " + rawG(k, g) + " g crua" : "") + ")"; };
   const sum = items => items.reduce((a, [k, g]) => ({ kcal: a.kcal + DB[k].kcal * g / 100, p: a.p + DB[k].p * g / 100 }), { kcal: 0, p: 0 });
   const kc = v => Math.round(v / 10) * 10;
   const info = items => { const s = sum(items); return kc(s.kcal) + " kcal, " + Math.round(s.p) + " g de proteína"; };
@@ -161,6 +162,7 @@ window.Food = (function () {
   }
   function amount(k, g) {
     const f = DB[k];
+    if (f.raw) { const r = g / f.raw; return (r >= 1000 ? A.num(Math.ceil(r / 100) / 10) + " kg" : Math.ceil(r / 10) * 10 + " g") + " crua"; }
     if (f.buy === "pote") return Math.ceil(g / f.ug) + " potes";
     if (f.buy === "un") return Math.ceil(g / f.ug) + " un";
     if (f.buy === "fatias") return Math.ceil(g / f.ug) + " fatias";

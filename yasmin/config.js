@@ -19,9 +19,9 @@ window.CONFIG = (function () {
       meals: [
         { id: "cafe", name: "Café da manhã", time: "07:30", options: [{ name: "Crepioca", items: [["ovo", 50], ["goma", 30], ["mozarela", 30], ["melancia", 200]] }] },
         { id: "lanche1", name: "Lanche da manhã", options: [{ name: "Fruta", items: [["melao", 200]] }, { name: "Iogurte grego com fruta", items: [["grego", 100], ["melao", 150]] }] },
-        { id: "almoco", name: "Almoço", time: "12:00", options: [{ name: "Prato", items: [["arroz", 100], ["feijao", 80], ["moida", 100], ["cabotia", 100]] }] },
+        { id: "almoco", name: "Almoço", time: "12:00", options: [{ name: "Prato", items: [["arroz", 100], ["feijao", 80], ["moida", 120], ["cabotia", 100]] }] },
         { id: "lanche2", name: "Lanche da tarde", time: "15:30", options: [{ name: "Sanduíche natural", items: [["pao", 50], ["frango", 60], ["requeijao", 20]] }, { name: "Rap10 de frango", items: [["rap10", 40], ["frango", 60], ["requeijao", 20], ["cenoura", 34]] }] },
-        { id: "jantar", name: "Jantar", options: [{ name: "Rap10", items: [["rap10", 40], ["moida", 60], ["mozarela", 20], ["alface", 20], ["maionese", 12], ["molhos", 20]] }, { name: "Arroz e carne", items: [["arroz", 100], ["feijao", 80], ["moida", 100], ["cenouracoz", 100]] }] },
+        { id: "jantar", name: "Jantar", options: [{ name: "Rap10", items: [["rap10", 40], ["moida", 80], ["mozarela", 20], ["alface", 20], ["maionese", 12], ["molhos", 20]] }, { name: "Arroz e carne", items: [["arroz", 100], ["feijao", 80], ["moida", 120], ["cenouracoz", 100]] }] },
         { id: "sobremesa", name: "Sobremesa", options: [{ name: "Pudim diet", items: [["pudim", 125]] }] }
       ],
       recipes: [
