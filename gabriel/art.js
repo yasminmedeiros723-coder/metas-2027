@@ -26,7 +26,10 @@ window.makeArt = function (P, style) {
       k = k.concat(scenes[kind] || scenes.care);
     } else {
       // revista esportiva: diagonais, anéis e silhuetas de objetos
-      const cut = [Pa("M250 0H330L180 300H100Z", a), Pa("M345 0H372L222 300H195Z", c)];
+      const dojo = style === "dojo";
+      const onda = (x, y) => el("g", null, [[34, c], [26, bg], [18, c], [10, bg]].map(([r, f]) => Ci(x, y, r, f)));
+      const mar = [0, 1, 2].map(row => Array.from({ length: 8 }, (_, i) => onda(i * 60 - (row % 2) * 30, 278 + row * 17)));
+      const cut = dojo ? [Ci(296, 96, 74, c), Pa("M-10 70C70 40 150 78 240 52l-30 16 44-2C160 92 80 78-10 100Z", a), ...mar] : [Pa("M250 0H330L180 300H100Z", a), Pa("M345 0H372L222 300H195Z", c)];
       const scenes = {
         hero: [...cut, Ci(300, 105, 66, b), Ci(300, 105, 44, bg), Ci(300, 105, 22, c), Pa("M0 300L120 190l60 50 90-110 130 125V300Z", d), Pa("M0 300L90 240l70 30 95-70 145 80v20Z", "#0c0d0d")],
         body: [...cut, el("g", { transform: "rotate(-24 200 150)" }, R(95, 138, 210, 24, b), R(110, 90, 30, 120, d), R(75, 108, 28, 84, d), R(260, 90, 30, 120, d), R(297, 108, 28, 84, d))],
@@ -40,6 +43,8 @@ window.makeArt = function (P, style) {
         tech: [...cut, R(120, 45, 100, 200, d), R(129, 60, 82, 170, bg), R(215, 85, 90, 180, b), R(223, 98, 74, 154, bg), Ci(170, 130, 22, c)],
         game: [...cut, Pa("M110 110h180c45 0 65 120 35 130-25 8-40-45-70-45h-110c-30 0-45 53-70 45-30-10-10-130 35-130Z", d), Pa("M135 135v40M115 155h40", null, bg, 9), Ci(262, 142, 10, c), Ci(285, 165, 10, b)]
       };
+      if (dojo) scenes.hero = [Ci(285, 100, 70, c), Pa("M0 300L130 175l45 40 55-60 170 145Z", d), ...mar,
+        Pa("M88 98q112 16 224 0l-6 22q-106 12-212 0Z", "#8e1f28"), R(110, 140, 180, 14, c), R(128, 118, 18, 160, c), R(254, 118, 18, 160, c), R(192, 120, 16, 22, c)];
       k = k.concat(scenes[kind] || scenes.body);
     }
     return el("svg", { viewBox: "0 0 400 300", preserveAspectRatio: "xMidYMid slice", "aria-hidden": "true" }, k);

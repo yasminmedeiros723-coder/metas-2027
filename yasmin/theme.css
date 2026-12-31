@@ -2,8 +2,8 @@
 @font-face{font-family:Manrope;src:url(manrope-latin-400-normal.woff2);font-weight:400}@font-face{font-family:Manrope;src:url(manrope-latin-700-normal.woff2);font-weight:700}
 :root{color-scheme:light;--display:Fraunces,Georgia,serif;--body:Manrope,system-ui,sans-serif;
 --bg:#fbf5ee;--surface:#fffdf9;--surface2:#f9e3e4;--ink:#333a1c;--mute:#6c6851;--line:#eed5d2;
---accent:#5a6822;--on-accent:#fdfaf0;--accent2:#d5808d;--on-accent2:#33101a;--done:#a5455b;--on-done:#fff6f4;--warn:#9c2f3c;
---nav:#414d1f;--on-nav:#fbf3e9;--nav-on:#f3c4ca;--on-nav-on:#333a1c;--shade:#30391ad9;
+--accent:#6f8130;--on-accent:#fdfaf0;--accent2:#d5808d;--on-accent2:#33101a;--done:#a5455b;--on-done:#fff6f4;--warn:#9c2f3c;
+--nav:#5b6b29;--on-nav:#fbf3e9;--nav-on:#f3c4ca;--on-nav-on:#333a1c;--shade:#30391ad9;
 --radius:18px;--hero-radius:0 0 140px 0;--medal:99px 99px 18px 18px;--bar:99px;--cell:50%;--photo:99px 99px 12px 12px;--nav-radius:99px;
 --gingham:linear-gradient(90deg,#d5808d66 50%,transparent 0) 0 0/16px 16px,linear-gradient(#d5808d66 50%,transparent 0) 0 0/16px 16px #fdeeee}
 body{background-image:radial-gradient(#d5808d26 1px,transparent 1px);background-size:14px 14px}

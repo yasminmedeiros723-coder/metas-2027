@@ -19,6 +19,7 @@
     return n;
   }
   const h = (cls, ...k) => el("div", { class: cls }, ...k);
+  const W = k => (C.words && C.words[k]) || k;
   const pad = n => String(n).padStart(2, "0");
   const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   const today = () => iso(new Date());
@@ -272,14 +273,15 @@
       waiting() ? h("panel countdown", el("h3", null, countdown()), el("p", { class: "hint" }, "Tudo passa a contar em 01/01/2027. Até lá, vocês podem escolher capas, etapas e prazos.")) : null,
       C.agenda ? window.Agenda.todayBlock(foodApi) : null,
       h("year", ring(yearProgress(), 132, "de 2027"), C.homeStat(api, el, { habitDays, streak, goalInfo })),
+      rankPanel(),
       C.agenda ? window.Agenda.folders(foodApi) : C.food ? window.Food.card(foodApi) : null,
       costPanel(),
-      head("Metas em foco", "Toque na estrela de uma meta para trazê-la aqui."),
+      head(W("Metas em foco"), "Toque na estrela de uma meta para trazê-la aqui."),
       prio.length ? h("focus", prio.map(g => goalCard(g, true))) : empty("Nenhuma meta em foco.", "Escolher metas", () => go("metas")),
-      head("Hábitos de hoje"), h("habits", C.habits.map(habitRow)),
-      nxt.length ? [head("Próximas conquistas"), h("strip", nxt.map(({ r, n }) => btn("next", () => go("conquistas"),
+      head(W("Hábitos de hoje")), h("habits", C.habits.map(habitRow)),
+      nxt.length ? [head(W("Próximas conquistas")), h("strip", nxt.map(({ r, n }) => btn("next", () => go("conquistas"),
         h("medal off", icon("lock")), el("strong", null, n.label), el("small", null, num(Math.max(0, n.need - r.value)) + " " + r.left))))] : null,
-      head("Sua evolução"), miniWeek(), btn("pill wide", () => go("evolucao"), "Ver evolução completa")
+      head(W("Sua evolução")), miniWeek(), btn("pill wide", () => go("evolucao"), "Ver evolução completa")
     ];
   }
 
@@ -415,7 +417,7 @@
       h("actions", btn("cta", () => openSheet({ kind: "body" }), "Atualizar medidas"), btn("link", () => { if (confirm("Apagar as medidas de " + br(now.date) + "?")) save(now.id, null); }, "Apagar a última")));
   }
   /* ---------- personalização do boneco ---------- */
-  const lookNow = () => data.boneco || {};
+  const lookNow = () => ({ ...C.look, ...data.boneco });
   const setLook = change => { if (ready()) save("boneco", { ...lookNow(), t: "boneco", ...change }); };
   const HAIR = [["careca", "Careca"], ["raspado", "Raspado"], ["curto", "Curto"], ["cacheado", "Cacheado curto"], ["cacheado-longo", "Cacheado longo"], ["ondulado-curto", "Ondulado curto"], ["ondulado-medio", "Ondulado médio"], ["ondulado-longo", "Ondulado longo"], ["liso-medio", "Liso médio"], ["liso-longo", "Liso longo"], ["coque", "Coque"]];
   const HAIR_M = [["careca", "Careca"], ["raspado", "Raspado"], ["h-social", "Social com risca"], ["h-topete", "Topete"], ["h-tras", "Para trás"], ["h-franja", "Franja curta"], ["curto", "Curto"], ["cacheado", "Cacheado"], ["ondulado-curto", "Ondulado"], ["ondulado-medio", "Ondulado médio"], ["liso-medio", "Liso médio"], ["coque", "Coque"]];
@@ -484,7 +486,8 @@
       facePart === "Rosto" ? h("actions", btn("pill small" + (look.sardas ? " on" : ""), () => setLook({ sardas: look.sardas ? 0 : 1 }), "Sardas")) : null,
       h("field", el("label", null, "Cabelo"), h("actions", (male ? HAIR_M : HAIR).map(([k, label]) => btn("pill small" + (look.cabelo === k ? " on" : ""), () => setLook({ cabelo: k }), label)))),
       male ? h("field", el("label", null, "Barba"), h("actions", BEARD.map(([k, label]) => btn("pill small" + ((look.barba || 0) === k ? " on" : ""), () => { looker.head = true; setLook({ barba: k }); }, label)))) : null,
-      swatches("corCabelo"), swatches("pele"), male ? null : swatches("top"), swatches("short")];
+      swatches("corCabelo"), swatches("pele"), male ? null : swatches("top"), swatches("short"),
+      male ? h("field", el("label", null, "Estampa da sunga"), h("actions", [[0, "Lisa"], [1, "Ondas"]].map(([v, t]) => btn("pill small" + ((Number(look.ondas) || 0) === v ? " on" : ""), () => setLook({ ondas: v }), t)))) : null];
   }
   /* tom de pele médio das bochechas, testa e nariz, para o corpo combinar com a foto */
   function skinOf(g) {
@@ -551,7 +554,7 @@
     head("Linha do tempo de conquistas"), timeline()];
 
   function viewGoals() {
-    return [head("Metas de 2027", "Toque em um cartão para ver etapas, prazo e foto de capa."),
+    return [head(W("Metas de 2027"), "Toque em um cartão para ver etapas, prazo e foto de capa."),
       C.categories.map(cat => [el("h3", { class: "cat" }, cat), h("goals", goals().filter(g => g.cat === cat).map(g => goalCard(g)))]),
       C.goals.some(g => meta(g.id).gone) ? h("panel", el("h3", null, "Metas excluídas"), el("ul", { class: "shop" }, C.goals.filter(g => meta(g.id).gone).map(g => el("li", null, h("shop-txt", el("span", null, g.title)), btn("pill", () => setMeta(g.id, { gone: false }), "Trazer de volta"))))) : null];
   }
@@ -707,6 +710,15 @@
     return b;
   }
   const stepForms = {};
+  /* nível pelo progresso de todas as metas juntas */
+  function rankPanel() {
+    if (!C.ranks) return null;
+    const p = yearProgress(), i = C.ranks.reduce((a, r, j) => p >= r[1] - 1e-9 ? j : a, 0), next = C.ranks[i + 1];
+    const part = next ? (p - C.ranks[i][1]) / (next[1] - C.ranks[i][1]) : 1;
+    return h("panel rank", el("span", { class: "hanko", "aria-hidden": "true" }, "忍"), el("small", null, "Nível ninja"), el("b", null, C.ranks[i][0]),
+      bar(part), el("p", { class: "hint" }, next ? "Faltam " + Math.ceil((next[1] - p) * 100) + "% das missões para " + next[0] + "." : "Você chegou ao topo."),
+      h("ladder", C.ranks.map((r, j) => el("span", { class: j <= i ? "on" : "" }, r[0]))));
+  }
   function goalSheet(g) {
     const i = goalInfo(g);
     if (!stepForms[g.id]) {
@@ -817,7 +829,7 @@
   const foodApi = { C, br, editable: (c, s, n, node) => editable(c, s, n, node), cover: s => coverDoc(s), el, h, btn, icon, head, num, brl: v => brl(v), pct, today, save, ready, initial: () => initial(), all: t => allEntries(t), data: () => data, render: () => render(), go: t => go(t) };
 
   /* ---------- navegação ---------- */
-  const VIEWS = { inicio: [viewHome, "home", "Início"], habitos: [viewHabits, "habit", "Hábitos"], evolucao: [viewEvo, "chart", "Evolução"], metas: [viewGoals, "target", "Metas"], conquistas: [viewWins, "medal", "Prêmios"] };
+  const VIEWS = { inicio: [viewHome, "home", "Início"], habitos: [viewHabits, "habit", "Hábitos"], evolucao: [viewEvo, "chart", "Evolução"], metas: [viewGoals, "target", W("Metas")], conquistas: [viewWins, "medal", "Prêmios"] };
   if (C.food) VIEWS.comida = [() => window.Food.view(foodApi), null, "Alimentação"];
   if (C.agenda) {
     const { inicio, ...rest } = VIEWS; Object.keys(VIEWS).forEach(k => delete VIEWS[k]);

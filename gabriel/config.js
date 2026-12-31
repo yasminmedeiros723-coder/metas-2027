@@ -5,8 +5,11 @@ window.CONFIG = (function () {
     id: "gabriel", name: "Gabriel",
     agenda: { fac: false, areas: [["treino", "Treino"], ["saude", "Saúde"], ["casa", "Casa"], ["renda", "Trabalho"], ["pessoal", "Pessoal"]] },
     food: { quiz: true, male: true, kcal: 2000, budget: 0, pantry: [] },
-    art: makeArt(["#24272a", "#1f3d33", "#9aa09d", "#c4623f", "#3a3f42"], "bold"),
-    quotes: ["Treino feito é treino que conta.", "Disciplina primeiro, o resto acompanha.", "Um capítulo, um round, um traço.", "Evolução se mede em semanas, não em um dia.", "Volte amanhã e faça de novo.", "Constância vence intensidade.", "Seu próximo nível começa no básico."],
+    art: makeArt(["#141012", "#4e1218", "#e3d9cc", "#d62f3a", "#342b2e"], "dojo"),
+    ranks: [["Genin", 0], ["Chunin", .2], ["Jonin", .4], ["Anbu", .6], ["Hokage", .85]],
+    look: { short: "#121012", ondas: 1 },
+    words: { "Metas em foco": "Missões em foco", "Hábitos de hoje": "Treino diário", "Metas de 2027": "Missões de 2027", "Próximas conquistas": "Próximas recompensas", "Metas": "Missões", "Sua evolução": "Seu caminho" },
+    quotes: ["Todo mestre já foi iniciante.", "Um selo de cada vez.", "Treino de hoje, força de amanhã.", "Seu caminho ninja se faz todo dia.", "Caiu, levanta e treina de novo.", "Missão dada, missão cumprida.", "Paciência também é técnica."],
     habits: [{ k: "ingles", label: "15 minutos de inglês" }, { k: "desenho", label: "15 minutos de desenho" }],
     logs: {
       treino: { title: "Check-in do muay thai", art: "train", button: "Fazer check-in", fields: [{ k: "foto", label: "Foto depois do treino", kind: "photo", req: true }, { k: "obs", label: "Como foi (opcional)", kind: "text" }] },

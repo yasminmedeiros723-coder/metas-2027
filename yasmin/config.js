@@ -3,7 +3,7 @@ window.CONFIG = (function () {
   const C1 = "Carreira", C2 = "Bem-estar", C3 = "Casa, dinheiro e experiências";
   return {
     id: "yasmin", name: "Yasmin", weightTarget: 65,
-    art: makeArt(["#f2c9cd", "#dc929d", "#77833a", "#47531f", "#fcf3ea"], "soft"),
+    art: makeArt(["#f2c9cd", "#dc929d", "#93a14a", "#65752f", "#fcf3ea"], "soft"),
     quotes: ["Um passo de cada vez também é caminho.", "Construa hoje um pedaço da vida que você desenhou.", "Constância vale mais que pressa.", "Cuidar de você também faz parte do projeto.", "Independência se constrói em camadas.", "O que é pequeno hoje sustenta o que vem depois.", "Comece pelo que cabe no seu dia."],
     habits: [{ k: "ingles", label: "Estudar inglês" }, { k: "redes", label: "TikTok e Instagram até 1h cada" }, { k: "doce", label: "Dia sem doce" }, { k: "refri", label: "Dia sem refrigerante" }, { k: "natural", label: "Usei o cabelo natural" }],
     logs: {
