@@ -1,6 +1,6 @@
 /* Manequim 3D por medidas. Malha e variações: MakeHuman (assets CC0). */
 window.Body = (() => {
-  const KEYS = ["cintura", "quadril", "busto", "braco", "coxa", "panturrilha", "sob", "umbigo"];
+  const KEYS = ["cintura", "quadril", "busto", "braco", "coxa", "panturrilha", "sob", "umbigo", "ombros"];
   const dec = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
   let M = null;
   function init() {
@@ -9,7 +9,7 @@ window.Body = (() => {
     const morphs = {};
     for (const [k, [i, d]] of Object.entries(D.morphs)) morphs[k] = [dec(i, Uint16Array), dec(d, Int16Array)];
     M = { n: D.n, base, morphs, tris: dec(D.tris, Uint16Array), olho: dec(D.olho, Uint16Array), cilio: dec(D.cilio, Uint16Array), joints: D.joints, male: null, marks: null };
-    findMarks(); navel(); paint();
+    findMarks(); bustOnly(); navel(); paint();
     return M;
   }
   /* barriga e flancos: volume extra na altura e no lado certos; seios: caimento do MakeHuman */
@@ -26,6 +26,15 @@ window.Body = (() => {
       if (flank) { const side = Math.min(1, Math.abs(x) / 1.1), w = flank * g(y, .598, .027) * side * side * (z < .5 ? 1 : .5); v[i * 3] += Math.sign(x) * .30 * w; v[i * 3 + 2] -= .07 * w; }
     }
     return v;
+  }
+  /* o ajuste de busto ou peito também engrossava as costelas: aqui ele passa a valer só acima da linha logo abaixo */
+  function bustOnly() {
+    const b = M.base, y0 = b[M.marks.sob * 3 + 1], y1 = b[M.marks.busto * 3 + 1];
+    for (const k of ["busto+", "busto-"]) {
+      const [ix, d] = M.morphs[k], out = Float32Array.from(d);
+      for (let n = 0; n < ix.length; n++) { const t = Math.max(0, Math.min(1, (b[ix[n] * 3 + 1] - y0) / (.85 * (y1 - y0)))), w = t * t * (3 - 2 * t); for (let c = 0; c < 3; c++) out[n * 3 + c] = d[n * 3 + c] * w; }
+      M.morphs[k] = [ix, out];
+    }
   }
   /* a malha não traz ajuste para a altura do umbigo: cria um, alargando o tronco só nessa faixa */
   function navel() {
@@ -82,6 +91,8 @@ window.Body = (() => {
   const torso = cs => cs.find(c => c.min < 0 && c.max > 0);
   const leg = cs => cs.filter(c => c.mid[0] > .1 && c.mid[0] < 2.6).sort((a, b) => b.c.length - a.c.length)[0];
   function circ(v, k) {
+    /* largura dos ombros: a ponta do ombro fica um pouco para fora da articulação */
+    if (k === "ombros") return 2 * Math.abs(joint(v, "l-shoulder")[0]) * 1.16;
     if (k === "braco") {
       const a = joint(v, "l-shoulder"), b = joint(v, "l-elbow"), nor = b.map((x, i) => x - a[i]), o = a.map((x, i) => x + .5 * nor[i]);
       const c = slice(v, o, nor).sort((p, q) => Math.hypot(...p.mid.map((x, i) => x - o[i])) - Math.hypot(...q.mid.map((x, i) => x - o[i])))[0];
@@ -108,13 +119,16 @@ window.Body = (() => {
     const p = { w: Math.max(-1, Math.min(1.4, bmi < 22 ? (bmi - 22) / 5 : (bmi - 22) / 11)) };
     const cm = (v, k) => { const [lo, hi] = extent(v); return circ(v, k) * h / (hi - lo); };
     const given = KEYS.filter(k => m[k] > 0);
-    for (let round = 0; round < 3; round++) for (const k of given) {
-      const now = cm(shape(p, l), k), t = p[k] || 0, probe = t + (m[k] > now ? .5 : -.5), then = cm(shape({ ...p, [k]: probe }, l), k);
+    /* a fita é calculada sem o caimento dos seios, que só muda a aparência */
+    const firm = l && { ...l, caido: 0 };
+    for (let round = 0; round < 8; round++) for (const k of given) {
+      const now = cm(shape(p, firm), k); if (Math.abs(now - m[k]) < .3) continue;
+      const t = p[k] || 0, probe = t + (m[k] > now ? .5 : -.5), then = cm(shape({ ...p, [k]: probe }, firm), k);
       if (Math.abs(then - now) < .05) continue;
-      p[k] = Math.max(-2.5, Math.min(2.5, t + (m[k] - now) * (probe - t) / (then - now)));
+      p[k] = Math.max(-2.5, Math.min(2.5, t + .8 * (m[k] - now) * (probe - t) / (then - now)));
     }
-    const verts = shape(p, l), got = {};
-    given.forEach(k => got[k] = cm(verts, k));
+    const verts = shape(p, l), measured = shape(p, firm), got = {};
+    given.forEach(k => got[k] = cm(measured, k));
     return { verts, got };
   }
   /* roupa: top e short (só short no masculino), definidos na malha base */

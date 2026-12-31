@@ -377,7 +377,7 @@
   }
   /* ---------- boneco por medidas ---------- */
   const male = C.id === "gabriel";
-  const PARTS = [["altura", "Altura (cm)", 130, 220, true], ["peso", "Peso (kg)", 30, 300, true], ["sob", male ? "Abaixo do peito (cm)" : "Abaixo dos seios (cm)", 45, 200], ["cintura", "Cintura (cm)", 45, 200], ["umbigo", "Na altura do umbigo (cm)", 45, 220], ["quadril", "Quadril (cm)", 60, 200],
+  const PARTS = [["altura", "Altura (cm)", 130, 220, true], ["peso", "Peso (kg)", 30, 300, true], ["ombros", "Ombros, de ponta a ponta (cm)", 25, 70], ["sob", male ? "Abaixo do peito (cm)" : "Abaixo dos seios (cm)", 45, 200], ["cintura", "Cintura (cm)", 45, 200], ["umbigo", "Na altura do umbigo (cm)", 45, 220], ["quadril", "Quadril (cm)", 60, 200],
     ["busto", male ? "Peito (cm)" : "Busto (cm)", 60, 200], ["braco", "Braço (cm)", 18, 70], ["coxa", "Coxa (cm)", 30, 110], ["panturrilha", "Panturrilha (cm)", 20, 75]];
   const measures = () => allEntries("medidas").reverse();
   let bodyView = null, bodyFirst = false, bodyKey = "", bodyFit = null;
@@ -773,7 +773,7 @@
     let k;
     if (sheet.kind === "menu") k = [el("h2", null, "O que vamos registrar?"), h("menu", Object.entries(C.logs).map(([t, L]) => editable("tile", "log-" + t, L.title, btn("menu-item", () => openSheet({ kind: "log", type: t }), art("log-" + t, L.art), el("strong", null, L.title)))))];
     else if (sheet.kind === "log") k = [editable("sheet-art", "log-" + sheet.type, C.logs[sheet.type].title, art("log-" + sheet.type, C.logs[sheet.type].art)), el("h2", null, C.logs[sheet.type].title), form(sheet.type), el("h3", null, "Histórico"), logList(sheet.type)];
-    else if (sheet.kind === "body") k = [el("h2", null, "Suas medidas"), el("p", { class: "hint" }, "Use uma fita métrica sem apertar: abaixo " + (male ? "do peito" : "dos seios") + " logo sob eles, cintura na parte mais fina, umbigo com a fita passando sobre ele, quadril e " + (male ? "peito" : "busto") + " na parte mais larga, braço no meio, coxa no alto e panturrilha na parte mais grossa. Altura e peso são obrigatórios."), bodySheet().node];
+    else if (sheet.kind === "body") k = [el("h2", null, "Suas medidas"), el("p", { class: "hint" }, "Use uma fita métrica sem apertar: ombros pelas costas, de uma ponta à outra, abaixo " + (male ? "do peito" : "dos seios") + " logo sob eles, cintura na parte mais fina, umbigo com a fita passando sobre ele, quadril e " + (male ? "peito" : "busto") + " na parte mais larga, braço no meio, coxa no alto e panturrilha na parte mais grossa. Altura e peso são obrigatórios."), bodySheet().node];
     else if (sheet.kind === "costs") k = costSheet();
     else if (sheet.kind === "look") k = lookSheet();
     else if (sheet.kind === "goal") k = goalSheet(C.goals.find(g => g.id === sheet.id));
