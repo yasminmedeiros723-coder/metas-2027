@@ -47,7 +47,7 @@ window.Food = (function () {
   /* ---------- cardápio montado a partir do questionário ---------- */
   const GOSTOS = [["Proteínas", ["ovo", "peito", "frango", "moida", "patinho", "porco", "linguica", "atum"]], ["Carboidratos", ["arroz", "macarrao", "batata", "mandioca", "cuscuz", "goma", "pao", "paofr", "rap10"]],
     ["Feijão", ["feijao"]], ["Queijos e molhos", ["mozarela", "requeijao", "ricota", "maionese", "molhos"]], ["Frutas", ["banana", "melancia", "melao", "manga", "mamao", "uva"]],
-    ["Legumes e folhas", ["cabotia", "cenouracoz", "cenoura", "abobrinha", "alface"]], ["Outros", ["grego", "pudim"]]];
+    ["Legumes e folhas", ["cabotia", "cenoura", "abobrinha", "alface"]], ["Outros", ["grego", "pudim"]]];
   const MEALS = [["cafe", "Café da manhã", .22], ["lanche1", "Lanche da manhã", .1], ["almoco", "Almoço", .33], ["lanche2", "Lanche da tarde", .12], ["jantar", "Jantar", .28], ["ceia", "Ceia", .08]];
   const BASE = { ovo: 100, peito: 120, frango: 80, moida: 120, patinho: 120, porco: 100, linguica: 90, atum: 60, arroz: 150, macarrao: 80, batata: 200, mandioca: 150, cuscuz: 120, goma: 40, pao: 50, paofr: 50, rap10: 40, feijao: 100,
     mozarela: 30, requeijao: 20, ricota: 40, maionese: 12, molhos: 20, banana: 100, melancia: 250, melao: 200, manga: 120, mamao: 170, uva: 100, cabotia: 100, cenouracoz: 80, cenoura: 40, abobrinha: 100, alface: 20, grego: 100, pudim: 125 };
@@ -69,16 +69,24 @@ window.Food = (function () {
   function built() {
     const q = gosto(); if (!q) return [];
     /* o que foi acrescentado vem primeiro, para aparecer no cardápio */
-    const has = (l, type) => [...(type ? mine(type) : []), ...l.filter(k => q.likes.includes(k))];
+    /* quem marcou cenoura cozida recebe a crua */
+    const likes = q.likes.map(k => k === "cenouracoz" ? "cenoura" : k);
+    const has = (l, type) => [...(type ? mine(type) : []), ...l.filter(k => likes.includes(k))];
     const pick = (l, i, type) => { const x = has(l, type); return x.length ? x[i % x.length] : null; };
     const make = {
       cafe: i => [pick(["ovo", "frango", "atum"], i), pick(["paofr", "cuscuz", "pao", "goma"], i), pick(["mozarela", "requeijao", "ricota"], i), pick(FRUTAS, i, "fruta")],
       lanche1: i => [pick(FRUTAS, i + 1, "fruta"), i ? pick(["grego"], 0) : pick([], 0, "lanche")],
-      almoco: i => [pick(["arroz", "macarrao", "mandioca", "batata"], i, "carbo"), has(["feijao"])[0], pick(["moida", "peito", "patinho", "porco", "linguica", "frango"], i, "prot"), pick(["cabotia", "cenouracoz", "abobrinha", "alface", "cenoura"], i, "legume")],
+      almoco: i => [pick(["arroz", "macarrao", "mandioca", "batata"], i, "carbo"), has(["feijao"])[0], pick(["moida", "peito", "patinho", "porco", "linguica", "frango"], i, "prot"), pick(["cabotia", "cenoura", "abobrinha", "alface"], i, "legume")],
       lanche2: i => i === 0 && !mine("lanche").length && has(["pao", "rap10", "paofr", "goma"]).length && has(["frango", "atum", "ovo", "mozarela"]).length
         ? [pick(["pao", "rap10", "paofr", "goma"], 0), pick(["frango", "atum", "ovo", "mozarela"], 0), pick(["requeijao", "maionese"], 0)]
         : [pick(FRUTAS, i + 2, "fruta"), pick(["grego"], 0, "lanche")],
-      jantar: i => [pick(["rap10", "arroz", "paofr", "macarrao", "batata", "cuscuz"], i + mine("carbo").length, "carbo"), pick(["moida", "peito", "frango", "patinho", "linguica", "porco", "ovo"], i + 1, "prot"), pick(["mozarela", "requeijao"], 0), pick(["alface", "cenoura", "abobrinha", "cabotia"], i, "legume"), pick(["molhos", "maionese"], 0)],
+      /* jantar: um prato de comida de verdade ou um sanduíche, sem misturar os dois */
+      jantar: i => {
+        const bread = pick(["paofr", "pao", "rap10"], 0);
+        if (i === 1 && bread) return [bread, pick(["frango", "moida", "patinho", "atum", "ovo"], 0, "prot"), pick(["mozarela", "requeijao"], 0), pick(["alface", "cenoura"], 0)];
+        const carb = pick(["arroz", "macarrao", "mandioca", "batata", "cuscuz"], i + mine("carbo").length, "carbo");
+        return [carb, carb === "arroz" ? has(["feijao"])[0] : null, pick(["frango", "peito", "patinho", "moida", "porco", "linguica", "ovo"], i + 1, "prot"), pick(["cenoura", "alface", "abobrinha", "cabotia"], i, "legume")];
+      },
       ceia: i => [pick(["pudim", "grego"], i, "lanche"), pick(FRUTAS, i + 3, "fruta")]
     };
     const on = MEALS.filter(m => q.meals.includes(m[0])), total = on.reduce((a, m) => a + m[2], 0), goal = target();
