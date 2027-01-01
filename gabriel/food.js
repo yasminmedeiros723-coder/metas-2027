@@ -89,11 +89,18 @@ window.Food = (function () {
       },
       ceia: i => [pick(["pudim", "grego"], i, "lanche"), pick(FRUTAS, i + 3, "fruta")]
     };
+    /* lanches da manhã e da tarde: até três combinações de frutas, mais os lanches que a pessoa acrescentou */
+    const snacks = (fr, start) => {
+      const r = fr.map((_, i) => fr[(i + start) % fr.length]), out = [];
+      for (let i = 0; i < r.length && out.length < 3; i += 2) out.push([r[i], r[i + 1] || (r.length > 1 ? r[0] : null)]);
+      return [...out, ...mine("lanche").map(k => [k])];
+    };
     const on = MEALS.filter(m => q.meals.includes(m[0])), total = on.reduce((a, m) => a + m[2], 0), goal = target();
     return on.map(([id, name, share]) => {
       const seen = new Set(), options = [];
-      [0, 1].forEach(i => {
-        const keys = [...new Set(make[id](i).filter(Boolean))], sig = keys.join();
+      const fr = /^lanche/.test(id) ? has(FRUTAS, "fruta") : [];
+      (fr.length ? snacks(fr, id === "lanche1" ? 0 : 1) : [0, 1].map(make[id])).forEach(list => {
+        const keys = [...new Set(list.filter(Boolean))], sig = [...keys].sort().join();
         if (!keys.length || seen.has(sig)) return; seen.add(sig);
         options.push({ name: "Opção " + (options.length + 1), items: scale(keys, goal * share / total) });
       });
