@@ -10,7 +10,7 @@ window.CONFIG = (function () {
     look: { short: "#121012", ondas: 1 },
     words: { "Metas em foco": "Missões em foco", "Hábitos de hoje": "Treino diário", "Metas de 2027": "Missões de 2027", "Próximas conquistas": "Próximas recompensas", "Metas": "Missões", "Sua evolução": "Seu caminho" },
     quotes: ["Todo mestre já foi iniciante.", "Um selo de cada vez.", "Treino de hoje, força de amanhã.", "Seu caminho ninja se faz todo dia.", "Caiu, levanta e treina de novo.", "Missão dada, missão cumprida.", "Paciência também é técnica."],
-    habits: [{ k: "ingles", label: "15 minutos de inglês" }, { k: "desenho", label: "15 minutos de desenho" }, { k: "leitura", label: "15 minutos de leitura" }],
+    habits: [{ k: "ingles", label: "15 minutos de inglês" }, { k: "desenho", label: "15 minutos de desenho" }, { k: "leitura", label: "15 minutos de leitura" }, { k: "refri", label: "Sem refrigerante" }],
     logs: {
       treino: { title: "Check-in do muay thai", art: "train", button: "Fazer check-in", fields: [{ k: "foto", label: "Foto depois do treino", kind: "photo", req: true }, { k: "obs", label: "Como foi (opcional)", kind: "text" }] },
       peso: { title: "Peso e evolução", art: "body", button: "Registrar peso", fields: [{ k: "peso", label: "Peso (kg)", kind: "number", req: true }, { k: "foto", label: "Foto de evolução (opcional)", kind: "photo" }] },
@@ -49,7 +49,7 @@ window.CONFIG = (function () {
     evolution: u => {
       const draws = u.entries("desenho").filter(e => typeof e.foto === "string" && e.foto.startsWith("data:image/"));
       return [u.weightChart(), u.weekly("treino", "Treinos por semana"),
-        u.periods([["Treinos", u.entries("treino").map(e => e.date)], ["Livros", u.entries("livro").map(e => e.date)], ["Desenhos guardados", u.entries("desenho").map(e => e.date)], ["Dias de desenho", [...u.habitDays("desenho")]], ["Dias de inglês", [...u.habitDays("ingles")]], ["Dias de leitura", [...u.habitDays("leitura")]], ["Consultas", u.entries("consulta").map(e => e.date)]]),
+        u.periods([["Treinos", u.entries("treino").map(e => e.date)], ["Livros", u.entries("livro").map(e => e.date)], ["Desenhos guardados", u.entries("desenho").map(e => e.date)], ["Dias de desenho", [...u.habitDays("desenho")]], ["Dias de inglês", [...u.habitDays("ingles")]], ["Dias de leitura", [...u.habitDays("leitura")]], ["Dias sem refrigerante", [...u.habitDays("refri")]], ["Consultas", u.entries("consulta").map(e => e.date)]]),
         u.head("Antes e depois"), u.compare("peso", "Corpo"), u.compare("desenho", "Desenhos"),
         u.head("Galeria dos treinos"),
         u.entries("treino").length ? u.h("gallery", u.entries("treino").slice(0, 12).filter(e => String(e.foto).startsWith("data:image/")).map(e => u.el("figure", null, u.el("img", { src: e.foto, alt: "Treino de " + u.br(e.date) }), u.el("figcaption", null, u.br(e.date))))) : u.empty("As fotos dos check-ins aparecem aqui.", "Fazer check-in", () => u.openLog("treino"))];
